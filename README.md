@@ -4,6 +4,10 @@
 
 Ein Ordner, der aus deinem KI-Agenten einen eigenen Fitness-Agenten macht: Er baut mit dir einen Trainingsplan, sagt dir auf Zuruf die Einheit für heute, führt dein Log, plant dein Essen mit Einkaufsliste, sucht Angebote der Supermärkte in deiner Nähe und beantwortet Fragen mit Quelle. Alles liegt als Textdatei in diesem Ordner; dein KI-Agent liest es und verarbeitet es dabei bei seinem Modellanbieter (siehe [DATENSCHUTZ.md](DATENSCHUTZ.md)).
 
+Der Film zum Kit (80 Sekunden, mit Ton):
+
+https://github.com/user-attachments/assets/159047d9-bba8-4b7d-9791-1a35af34a2df
+
 Das Kit ist aus einem echten Fitness-Projekt abgeleitet und verallgemeinert. Auf welchen Lehren es beruht, steht in [ANLEITUNG.md](ANLEITUNG.md).
 
 ## Für wen
