@@ -1,0 +1,12 @@
+{
+  "name": "lutoss-fitness-agent",
+  "description": "Marktplatz des LutossFitnessAgent: ein Fitness-Agent als Plugin.",
+  "owner": { "name": "LutossFitnessAgent contributors" },
+  "plugins": [
+    {
+      "name": "fitness-agent",
+      "source": "./",
+      "description": "Fitness-Agent auf Deutsch: Trainingsplan auf Zuruf, Logbuch, Essensplan mit Nachrechnen, Fragen mit Quellen, Supermarkt-Angebote."
+    }
+  ]
+}

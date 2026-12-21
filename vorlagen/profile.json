@@ -1,0 +1,74 @@
+{
+  "schemaVersion": "1.0",
+  "lastUpdated": null,
+  "person": {
+    "name": null,
+    "alter": null,
+    "groesseCm": null,
+    "geschlecht": null,
+    "startgewichtKg": null,
+    "startdatum": null
+  },
+  "gesundheit": {
+    "hinweise": [],
+    "defizitGesperrt": null,
+    "sperrgrund": null,
+    "sperreSeit": null,
+    "arztFreigabe": null,
+    "arztFreigabeDefizit": null,
+    "keinWiegen": false,
+    "trainingsRahmen": null
+  },
+  "ziel": {
+    "hauptziel": null,
+    "warum": null,
+    "nebenziele": [],
+    "tempo": null
+  },
+  "alltag": {
+    "zeitProEinheitMin": [15, 30, 45],
+    "mindestEinheitenProWoche": 2,
+    "wasDazwischenkommt": [],
+    "schlafUndEssenszeiten": null,
+    "bewegungImAlltag": null
+  },
+  "geraete": {
+    "vorhanden": [],
+    "wunschliste": []
+  },
+  "training": {
+    "erfahrung": null,
+    "ausDemLetztenVersuchGelernt": null,
+    "laeuftVonSelbst": []
+  },
+  "ernaehrung": {
+    "logModus": "schlank",
+    "kriterien": [],
+    "essensfenster": null,
+    "magIch": [],
+    "magIchNicht": [],
+    "unvertraeglich": [],
+    "zubereitung": [],
+    "untergrenzeKcal": null,
+    "erhaltungKcalSchaetzung": null,
+    "zielKcal": null,
+    "proteinG": null,
+    "tempoKgProWoche": null,
+    "freiereMahlzeitProWoche": 1
+  },
+  "einkauf": {
+    "plz": null,
+    "maerkte": [],
+    "filialen": [],
+    "kundenkarten": [],
+    "rhythmus": null,
+    "budgetProWocheEur": null
+  },
+  "supplements": {
+    "stand": null,
+    "nimmt": []
+  },
+  "geschichte": {
+    "planVersionen": []
+  }
+}

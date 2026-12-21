@@ -1,0 +1,8 @@
+{
+  "name": "fitness-agent",
+  "version": "0.2.2",
+  "description": "Fitness-Agent auf Deutsch: Trainingsplan auf Zuruf, Logbuch, Essensplan mit Nachrechnen, Fragen mit Quellen, Supermarkt-Angebote. Kein Arzt, kein Erfolgsversprechen.",
+  "author": { "name": "LutossFitnessAgent contributors" },
+  "license": "MIT",
+  "keywords": ["fitness", "abnehmen", "training", "essensplan", "deutsch"]
+}

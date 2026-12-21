@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "1.0",
+  "lastUpdated": null,
+  "plan": "PLAN.md",
+  "gewichtLog": [],
+  "messLog": [],
+  "trainingLog": [],
+  "offeneAnsage": null,
+  "naechsteBasis": "A",
+  "uebungen": {},
+  "aktivitaetLog": [],
+  "essenLog": [],
+  "supplementLog": [],
+  "beschwerdeLog": [],
+  "laborLog": [],
+  "bestwerte": { "stand": null, "werte": {} },
+  "phase": {
+    "aktuell": "A",
+    "A": { "start": null, "ziel": "Essen wie gewohnt, bis ein Essensplan startet; außer im Modus ohne Wiegen ist das tägliche Gewicht der Ausgangswert" },
+    "B": { "start": null, "ziel": "Ein Essensplan mit Zahlen läuft, als Defizit oder als Erhaltung; Tempo, Protein und Mengen werden beim Start festgelegt", "erhaltungspausen": [] }
+  },
+  "zaehler": { "planStart": null, "einstiegstest": null, "gezaehlteEinheiten": 0 },
+  "meilensteine": [],
+  "notiz": ""
+}

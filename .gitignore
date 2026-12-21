@@ -1,0 +1,21 @@
+# Deine persönlichen Daten. Git nimmt sie damit nicht auf, solange sie
+# nie zuvor versioniert wurden, und sie landen bei einem Push nicht im Repository.
+# Nimm einzelne Zeilen nur in einem PRIVATEN Repository heraus, nie alle auf einmal;
+# /fotos/ und /privat/ bleiben immer drin (siehe DATENSCHUTZ.md).
+/profile.json
+/tracking.json
+/PLAN.md
+/beschluesse.md
+/mahlzeiten.md
+/arzt-checkliste.md
+/essensplan/
+/fotos/
+/privat/
+/uebersicht.html
+/wiki-notizen.md
+/.uebersicht-*.tmp
+
+# Technik
+__pycache__/
+*.pyc
+.scratch/
