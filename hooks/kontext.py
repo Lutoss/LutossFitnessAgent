@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SessionStart-Hook des Plugins: gibt dem Agenten die Regeln des Kits mit (G6, H6).
+"""SessionStart-Hook des Plugins: gibt dem Agenten die Regeln des Kits mit.
 
 Läuft nur, wenn das Kit als Plugin installiert ist. Ein Arbeitsordner gilt nur als
 betreut, wenn tracking.json ein JSON-Objekt mit schemaVersion als Text und gewichtLog
@@ -17,16 +17,18 @@ import os
 import sys
 from pathlib import Path
 
-GRENZE = 9000            # Zeichen des ganzen Kontexts; darüber nur der Verweis auf die Datei
+# Zeichen des ganzen Kontexts; darüber nur der Verweis auf die Datei. Claude Code kappt additionalContext bei
+# 10.000 Zeichen (code.claude.com/docs/en/hooks); 200 Zeichen Abstand, damit nie mitten in den Regeln Schluss ist.
+GRENZE = 9800
 MAX_BYTES = 5_000_000    # größere Dateien werden nicht gelesen und gelten nicht als Kit-Datei
-# H6: Datei und Typ jedes Merkmals
+# Datei und Typ jedes Merkmals
 MERKMALE = {"tracking.json": (("schemaVersion", str), ("gewichtLog", list)),
             "profile.json": (("gesundheit", dict), ("ernaehrung", dict))}
 
 
 def arbeitsordner():
     """Arbeitsordner aus der Hook-Eingabe (stdin). Leere Eingabe: der aktuelle Ordner.
-    Kaputte Eingabe (kein JSON, kein Objekt, cwd kein nichtleerer Text): None (H6)."""
+    Kaputte Eingabe (kein JSON, kein Objekt, cwd kein nichtleerer Text): None."""
     try:
         roh = sys.stdin.read(1_000_000) if sys.stdin and not sys.stdin.isatty() else ""
     except Exception:
@@ -73,7 +75,7 @@ def kontext(kit: Path, ordner) -> str:
     try:
         regeln = (kit / "AGENTS.md").read_text(encoding="utf-8")
     except Exception:
-        return kurzer_hinweis(kit_text)  # H6: unlesbare AGENTS.md
+        return kurzer_hinweis(kit_text)  # unlesbare AGENTS.md
     kopf = (
         "Dieser Ordner wird vom Plugin fitness-agent betreut. "
         f"Kit-Ordner: {kit_text} (dort liegen wiki/, werkzeug/, vorlagen/, skills/). "

@@ -1,4 +1,4 @@
-"""Regressionstests zu den Festlegungen 0.2.2 (H1 bis H8) nach der dritten Prüfung vom 20.12.2026.
+"""Regressionstests: Plandatei als Positivliste, Grenze je Datum, Übersicht im Schutz, Zählregel, Robustheit.
 
 Die Fälle stammen aus der Abnahmeprüfung (Namen wie dort: sichtbar400, freiNB, pauseAktiv …); ihr Inhalt
 steht hier im Test. Jeder Fall endete vorher mit Exit 0 und endet jetzt mit Exit 1 oder 2. Alle Testdaten
@@ -13,7 +13,7 @@ import sys
 import unittest
 from pathlib import Path
 
-from test_fitness import SCHLUSS_BEFUND, TAGE, VORLAGE, WERKZEUG, Ordner, ohne_nan, training, uebung
+from test_fitness import HEUTE, SCHLUSS_BEFUND, TAGE, VORLAGE, WERKZEUG, Ordner, ohne_nan, training, uebung
 
 PLAN_NAME = ("Die Plandatei muss JJJJ-KWnn.md heißen (gültige Kalenderwoche, Jahr 2000 bis 2100), "
              "z. B. essensplan/2027-KW02.md.\n")
@@ -55,9 +55,9 @@ class Basis(Ordner):
         return self.aufruf("plan-summe", f"essensplan/{name}")
 
 
-# ---------------------------------------------------------------- H1 Positivliste
+# ---------------------------------------------------------------- Positivliste
 
-class H1Planstruktur(Basis):
+class Planstruktur(Basis):
     def test_sichtbar400_versteckter_tag_im_html(self):
         # Setext-Überschrift mit 400 kcal sichtbar, der gerechnete Tag mit 1.800 kcal in <div hidden>.
         montag = ("Montag\n------\n\n" + tabelle([("Mittag: Test", "1 Teller", "400", "20", "Etikett")], ("400", "20"))
@@ -165,9 +165,9 @@ class H1Planstruktur(Basis):
         self.assertIn("Überschrift „## Montag“ nach der Einkaufsliste; die Tage stehen davor.", aus.splitlines())
 
 
-# ---------------------------------------------------------------- H2 Freiere Mahlzeit
+# ---------------------------------------------------------------- Freiere Mahlzeit
 
-class H2FreiereMahlzeit(Basis):
+class FreiereMahlzeit(Basis):
     def montag(self, zutat):
         return tag_text("Montag", [(zutat, "1 Pizza", "1.500", "28", "geschätzt"),
                                    ("Mittag: Test", "1 Teller", "300", "0", "Etikett")], ("1.800", "28"))
@@ -214,9 +214,9 @@ class H2FreiereMahlzeit(Basis):
         self.assertEqual(self.plan_summe(plan(montag=genau))[0], 0)
 
 
-# ---------------------------------------------------------------- H3 Dateiname und Grenze je Datum
+# ---------------------------------------------------------------- Dateiname und Grenze je Datum
 
-class H3Dateiname(Basis):
+class Dateiname(Basis):
     def test_name_ist_pflicht(self):
         for name in ("p.md", "plan.md", "9999-KW52.md", "2027-KW53.md", "2026-KW00.md", "1999-KW52.md",
                      "2101-KW01.md", "2027-KW1.md", "2027-kw01.md", "2027-KW01.txt"):
@@ -225,7 +225,7 @@ class H3Dateiname(Basis):
         self.assertEqual(self.plan_summe(plan(titel="# Essensplan KW 53\n\n"), name="2026-KW53.md")[0], 0)
 
 
-class H3GrenzeJeDatum(Basis):
+class GrenzeJeDatum(Basis):
     def pause(self, pausen, start="2026-12-14"):
         daten = copy.deepcopy(VORLAGE)
         daten["phase"]["aktuell"] = "B"
@@ -271,7 +271,7 @@ class H3GrenzeJeDatum(Basis):
 
     def test_defekte_pause_ist_befund(self):
         self.pause([{"von": "2026-12-20", "bis": "2027-02-30"}], start="2027-01-04")
-        self.assertEqual(self.aufruf("check"), (1, "phase.B.erhaltungspausen[0]: bis ist weder null noch ein gültiges "
+        self.assertEqual(self.aufruf("check", "--heute", HEUTE), (1, "phase.B.erhaltungspausen[0]: bis ist weder null noch ein gültiges "
                                                    "JJJJ-MM-TT.\n", ""))
         code, aus, _ = self.plan_summe(plan(kopf=lambda t: f"{t} {4 + TAGE.index(t):02d}.01.2027"))
         self.assertEqual(code, 1)
@@ -301,7 +301,7 @@ class H3GrenzeJeDatum(Basis):
                 self.assertEqual(ohne_nan(self.aufruf("tag-summe", "--datum", datum)[1])["grenzeArt"], art)
 
     def test_unsichtbarer_rahmen_ist_leer(self):
-        # H7, Fall arztBad11: Rahmen aus einem breitenlosen Leerzeichen
+        # Rahmen aus einem breitenlosen Leerzeichen
         for rahmen in ("\u200b", "\u2060 \ufeff", "\u00a0"):
             with self.subTest(rahmen=repr(rahmen)):
                 self.gesundheit(dict(ERNAEHRUNG), defizitGesperrt=True, arztFreigabeDefizit={
@@ -313,9 +313,9 @@ class H3GrenzeJeDatum(Basis):
                               (self.ordner / "uebersicht.html").read_text(encoding="utf-8"))
 
 
-# ---------------------------------------------------------------- H4 Übersicht
+# ---------------------------------------------------------------- Übersicht
 
-class H4Uebersicht(Ordner):
+class Uebersicht(Ordner):
     def seite(self, heute):
         code, aus, fehler = self.aufruf("uebersicht", "--heute", heute)
         self.assertEqual((code, fehler), (0, ""))
@@ -368,9 +368,9 @@ class H4Uebersicht(Ordner):
         self.assertNotIn("Rückblick", self.seite("2099-01-01"))
 
 
-# ---------------------------------------------------------------- H5 Zählregel und Typen
+# ---------------------------------------------------------------- Zählregel und Typen
 
-class H5Zaehlregel(Ordner):
+class Zaehlregel(Ordner):
     def test_nur_warmup_doppelt_ohne_id(self):
         befund = ("trainingLog[0] (2027-01-10): gezählte Einheit braucht mindestens zwei verschiedene Übungen "
                   "(id nichtleerer Text, kein Warmup); sonst als Mini loggen.")
@@ -390,32 +390,33 @@ class H5Zaehlregel(Ordner):
                 eintrag = dict(training("2027-01-10", "Kurz"), uebungen=uebungen)
                 self.tracking(lastUpdated="2027-01-10", trainingLog=[eintrag],
                               zaehler={"planStart": None, "einstiegstest": None, "gezaehlteEinheiten": 1})
-                self.assertEqual(self.aufruf("check"), (1, "\n".join(erwartet) + "\n", ""))
+                self.assertEqual(self.aufruf("check", "--heute", HEUTE), (1, "\n".join(erwartet) + "\n", ""))
                 lage = ohne_nan(self.aufruf("lage", "--heute", "2027-01-10")[1])
                 self.assertEqual((lage["letzteGezaehlteEinheit"], lage["einheitenInDenLetzten28Tagen"]), (None, 0))
 
     def test_weitere_typen(self):
+        self.gesundheit()
         self.tracking(lastUpdated="2027-01-10", notiz=123,
-                      uebungen={"a": {"stufe": None, "notiz": 17, "letztesDatum": "morgen", "bewertung": None}},
+                      uebungen={"kniebeuge": {"stufe": None, "notiz": 17, "letztesDatum": "morgen", "bewertung": None}},
                       laborLog=[{"datum": "2027-01-10", "wert": "A", "ergebnis": [], "einheit": 5, "referenz": None}],
-                      beschwerdeLog=[{"datum": "2027-01-10", "was": "Knie", "betrifft": [], "status": "vorbei",
+                      beschwerdeLog=[{"datum": "2027-01-10", "was": "Knie", "betrifft": ["kniebeuge"], "status": "vorbei",
                                       "vorbeiAm": "2027-01-09"}])
-        code, aus, _ = self.aufruf("check")
+        code, aus, _ = self.aufruf("check", "--heute", HEUTE)
         self.assertEqual(code, 1)
         self.assertEqual(aus.splitlines(), [
             "beschwerdeLog[0] (2027-01-10): vorbeiAm liegt vor datum.",
             "laborLog[0] (2027-01-10): einheit muss Text sein.",
             "laborLog[0] (2027-01-10): ergebnis muss Text oder Zahl sein.",
-            "uebungen.a: stufe muss Text sein.",
-            "uebungen.a: notiz muss Text oder null sein.",
-            "uebungen.a: letztesDatum ist weder null noch ein gültiges Datum.",
+            "uebungen.kniebeuge: stufe muss Text sein.",
+            "uebungen.kniebeuge: notiz muss Text oder null sein.",
+            "uebungen.kniebeuge: letztesDatum ist weder null noch ein gültiges Datum JJJJ-MM-TT.",
             "notiz muss Text sein."])
         self.assertNotIn("Knie", aus)
 
 
-# ---------------------------------------------------------------- H8 exakt und robust
+# ---------------------------------------------------------------- exakt und robust
 
-class H8Robust(Ordner):
+class Robust(Ordner):
     def test_grenze_exakt_aus_json(self):
         # Als float wäre 1700.0000000000000001 genau 1.700 und der Tag mit 1.700 kcal in Ordnung.
         self.schreibe("profile.json", '{"gesundheit": {"keinWiegen": false, "defizitGesperrt": false}, '
@@ -440,9 +441,9 @@ class H8Robust(Ordner):
 
     def test_extrem_1e308(self):
         self.gesundheit()
-        self.tracking(lastUpdated="2027-01-10", gewichtLog=[{"datum": f"2027-01-{t}", "kg": 1e308, "notiz": ""}
+        self.tracking(lastUpdated="2027-01-10", gewichtLog=[{"datum": f"2027-01-{t}", "kg": 1e308, "notiz": "", "bestaetigt": True}
                                                             for t in ("08", "09", "10")])
-        for befehl in (["check"], ["lage", "--heute", "2027-01-10"], ["uebersicht", "--heute", "2027-01-10"]):
+        for befehl in (["check", "--heute", HEUTE], ["lage", "--heute", "2027-01-10"], ["uebersicht", "--heute", "2027-01-10"]):
             with self.subTest(befehl=befehl[0]):
                 code, _, fehler = self.aufruf(*befehl)
                 self.assertEqual((code, fehler), (0, ""))
@@ -458,7 +459,7 @@ class H8Robust(Ordner):
             2, "", "tracking.json oder profile.json enthält ein ungültiges Zeichen (einzelnes Surrogat). "
                    "Datei reparieren, dann erneut aufrufen.\n"))
         self.assertEqual(sorted(p.name for p in self.ordner.iterdir()), ["profile.json", "tracking.json"])
-        for befehl in (["check"], ["lage"], ["tag-summe"]):
+        for befehl in (["check", "--heute", HEUTE], ["lage"], ["tag-summe"]):
             with self.subTest(befehl=befehl[0]):
                 self.assertNotIn("Traceback", self.aufruf(*befehl)[2])
 
@@ -519,6 +520,10 @@ def plan_kw02(tage, tausch=False):
 
 
 class Gegenrichtung(Basis):
+    def setUp(self):
+        super().setUp()
+        self.gesundheit(dict(ERNAEHRUNG, zielKcal=1950))  # Pläne mit 1.957 und 1.967 kcal liegen am Ziel
+
     def test_regulaere_plaene_der_pruefung(self):
         for name, tage, tausch in (("beispiel", TAGE, False), ("startwoche", TAGE[2:], False),
                                    ("tausch", TAGE[2:], True)):

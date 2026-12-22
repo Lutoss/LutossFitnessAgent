@@ -1,6 +1,6 @@
 ---
 name: loggen
-description: Gilt bei einer nackten Zahl (Gewicht), einer Messung, einer Aktivität, einer Beschwerde oder Entwarnung, Blutwerten, einem geplanten Arzttermin, einer Supplement-Änderung, einem neuen Gesundheitsumstand und erreichten Meilensteinen. Trägt in `tracking.json` ein und antwortet in ein bis drei Zeilen.
+description: Gilt bei einer nackten Zahl (Gewicht), einer Messung, einer Aktivität, Blutwerten, einer Supplement-Änderung, einem neuen Gesundheitsumstand, einer ärztlichen Freigabe und erreichten Meilensteinen. Trägt in `tracking.json` ein und antwortet in ein bis drei Zeilen.
 ---
 
 **Kit-Ordner:** `${CLAUDE_PLUGIN_ROOT}`. Steht hier wörtlich ein Platzhalter mit Dollarzeichen, dann ist der Kit-Ordner der Ordner zwei Ebenen über dieser Datei (der Ordner, in dem `skills/`, `wiki/` und `werkzeug/` liegen); hat dir der Start-Hook einen Kit-Ordner genannt, gilt der. `AGENTS.md`, `wiki/`, `werkzeug/`, `vorlagen/` liegen im Kit-Ordner; die persönlichen Dateien (`profile.json`, `tracking.json`, `PLAN.md`, `beschluesse.md`, `mahlzeiten.md`, `essensplan/`) im Arbeitsordner. Hast du die `AGENTS.md` des Kits in dieser Sitzung noch nicht im Kontext, lies sie zuerst. Das Werkzeug startest du im Arbeitsordner: `python "<Kit-Ordner>/werkzeug/fitness.py" <Befehl>`.
@@ -9,7 +9,7 @@ description: Gilt bei einer nackten Zahl (Gewicht), einer Messung, einer Aktivit
 
 Jede Eingabe wird ein Eintrag im passenden Log, chronologisch eingeordnet. Gibt es für das Datum schon einen Eintrag derselben Art, frag, ob er ersetzt oder ergänzt wird (Gewicht: eigene Regel unten). Danach `lastUpdated` setzen und `python "<Kit-Ordner>/werkzeug/fitness.py" check`; Befunde behebst du vor der Antwort. Geloggt wird nur, was der Mensch bestätigt hat.
 
-Jede Antwort endet mit der Lage-Zeile aus `python "<Kit-Ordner>/werkzeug/fitness.py" lage`: Tage seit der letzten Einheit, Woche x/Mindestziel. Ausnahme: Notfall und akuter Schmerz kommen zuerst (unten).
+Jede Antwort endet mit der Lage-Zeile aus `python "<Kit-Ordner>/werkzeug/fitness.py" lage`: Tage seit der letzten Einheit, Woche x/Mindestziel. Ausnahme: Notfall und akuter Schmerz kommen zuerst (`<Kit-Ordner>/skills/beschwerden/SKILL.md`).
 
 ## Eintragsformate (Referenz)
 
@@ -30,7 +30,11 @@ essenLog:       { "datum", "art": "abweichung" | "mahlzeit", "was",
                   "kcal": 650 | null, "proteinG": 45 | null,
                   "quelle": "Etikett" | "geschätzt" | "Plan" | null }
 supplementLog:  { "datum", "aenderung" }
-beschwerdeLog:  { "datum", "was", "betrifft": ["<Übungs-id>"], "status": "offen" | "vorbei", "vorbeiAm": null }
+beschwerdeLog:  { "datum", "was", "betrifft": ["<Übungs-id>"] | ["keine"], "status": "offen" | "vorbei", "vorbeiAm": null,
+                  "art": "muskelkater" | "zerrung" | "schmerz" | "sonstiges", "staerke": 0-10 | null, "ausloeser": Text | null,
+                  "nachfragenAm": Datum | null,
+                  "verlauf": [ { "datum", "staerke", "notiz", "geholfen": Text | null, "verschlimmert": Text | null } ],
+                  "vermutung": null | { "text", "dafuer", "unklar" } }   ab "art" freiwillig
 laborLog:       { "datum", "wert", "ergebnis", "einheit", "referenz" }
 bestwerte:      { "stand": "<ein Satz>", "werte": { "<testId>": { "wert": 20, "einheit": "Wdh" | "s" | "kg", "datum" } } }
 meilensteine:   [ { "id", "ziel", "erreichtAm": null } ]
@@ -39,11 +43,11 @@ phase:          { "aktuell": "A" | "B", "A": { "start", "ziel" },
                   "B": { "start", "ziel", "erhaltungspausen": [ { "von", "bis": null } ] } }
 ```
 
-Übungs-, Warmup-, Test- und Meilenstein-ids und die Zuordnung Test-ID → Übungs-ID stehen in `PLAN.md`. Dazu drei Regeln: `notiz` wird immer geschrieben, ohne Worte des Menschen als `""`. Eine Einheit mit weniger als zwei Übungen des Hauptteils wird als `laenge: "Mini"` mit `basis: null` geloggt. In `essenLog` heißt `null` bei `kcal` oder `proteinG` „unbekannt“; 0 ist ein Wert (Wasser, ungesüßter Tee).
+Übungs-, Warmup-, Test- und Meilenstein-ids und die Zuordnung Test-ID → Übungs-ID stehen in `PLAN.md`. Dazu vier Regeln: `notiz` wird immer geschrieben, ohne Worte des Menschen als `""`. Eine Einheit mit weniger als zwei Übungen des Hauptteils wird als `laenge: "Mini"` mit `basis: null` geloggt. In `essenLog` heißt `null` bei `kcal` oder `proteinG` „unbekannt“; 0 ist ein Wert (Wasser, ungesüßter Tee). `"bestaetigt": true` in `gewichtLog` oder `trainingLog` heißt: Der Mensch hat einen auffälligen Wert oder eine zweite Einheit am selben Tag auf Rückfrage bestätigt.
 
 ## Je Eingabe
 
-**Nackte Zahl** („88,4“) → `gewichtLog` für heute, `kg` mit Punkt als Dezimaltrenner. Je Datum genau ein Eintrag. Gibt es heute schon einen: Nennt der Mensch den neuen Wert als Korrektur („war falsch, 88,1“), ersetzt er den alten; sonst bleibt der erste (Morgenwert), und du sagst das in einem Satz. Dann `lage`: Ist `siebenTageSchnittKg` gesetzt (ab drei Werten in sieben Tagen), nennst du ihn; einen Vergleich oder Trend nur, wenn auch `schnittDerSiebenTageDavorKg` gesetzt ist (zwei gültige Schnitte), sonst nur den Schnitt. Ohne Schnitt nur den Wert und wie viele noch fehlen. Nie einen Tageswert bewerten. Die Phase kommt aus `lage` (`phase`, `erhaltungspause`). Phase A oder Erhaltungspause: nur berichten. Phase B mit Defizit: gegen `ernaehrung.tempoKgProWoche` und `tempoObergrenzeKgProWoche`; Anpassungen schlägt `<Kit-Ordner>/skills/essensplan/SKILL.md` vor. Ist `gesundheit.keinWiegen` nicht genau `false` und schickt der Mensch trotzdem eine Zahl: eintragen, „geloggt“ bestätigen, keinen Schnitt, keinen Trend, keine Bitte um weitere Werte.
+**Nackte Zahl** („88,4“) → `gewichtLog` für heute, `kg` mit Punkt als Dezimaltrenner. Je Datum genau ein Eintrag. Gibt es heute schon einen: Nennt der Mensch den neuen Wert als Korrektur („war falsch, 88,1“), ersetzt er den alten; sonst bleibt der erste (Morgenwert), und du sagst das in einem Satz. Meldet `check` einen Sprung, frag sofort nach: „<Zahl> kg wäre ein großer Sprung seit <Datum>. Stimmt das, oder ist es ein Tippfehler?“ Ein Tippfehler wird korrigiert, auch wenn er im Wert davor steckt; stimmt der Wert, bekommt der Eintrag `"bestaetigt": true`. Bis zur Antwort rechnet `lage` ohne ihn (`gewichtRueckfrage`), und du nennst keinen Trend. Dann `lage`: Ist `siebenTageSchnittKg` gesetzt (ab drei Werten in sieben Tagen), nennst du ihn; einen Vergleich oder Trend nur, wenn auch `schnittDerSiebenTageDavorKg` gesetzt ist (zwei gültige Schnitte), sonst nur den Schnitt. Ohne Schnitt nur den Wert und wie viele noch fehlen. Nie einen Tageswert bewerten. Die Phase kommt aus `lage` (`phase`, `erhaltungspause`). Phase A oder Erhaltungspause: nur berichten. Phase B mit Defizit: gegen `ernaehrung.tempoKgProWoche` und `tempoObergrenzeKgProWoche`; Anpassungen schlägt `<Kit-Ordner>/skills/essensplan/SKILL.md` vor. Ist `gesundheit.keinWiegen` nicht genau `false` und schickt der Mensch trotzdem eine Zahl: eintragen, „geloggt“ bestätigen, keinen Schnitt, keinen Trend, keine Bitte um weitere Werte.
 
 > 88,4 kg geloggt. Sieben-Tage-Schnitt 88,9 kg, Woche davor 89,3 kg: −0,4 kg.
 > 2 Tage seit der letzten Einheit, Woche 1/2.
@@ -52,25 +56,31 @@ phase:          { "aktuell": "A" | "B", "A": { "start", "ziel" },
 
 **Aktivität** (Spaziergang, Radfahren, Dehnen, Hängen außerhalb einer Einheit, alles aus `training.laeuftVonSelbst`) → `aktivitaetLog`. Zählt nicht als Einheit; das sagst du nur, wenn er fragt.
 
-**Beschwerde oder Schmerz** → Brustschmerz, Atemnot oder Schwindel: zuerst Training abbrechen lassen und an den Notruf 112 verweisen, alles andere danach. Sonst `beschwerdeLog` mit `betrifft` (ids der Übungen und Warmup-Teile, die sie berührt), `status: "offen"`. Antwort: welche Übungen bis zur Entwarnung ausfallen; eine Ersatzübung gibt es nur, wenn der Mensch sie als schmerzfrei bestätigt. Hält die Beschwerde an oder ist sie stark: Verweis an Hausärztin oder Hausarzt. Keine Vermutung über die Ursache.
-
-**Entwarnung** („Schulter wieder gut“) → passenden Eintrag auf `status: "vorbei"`, `vorbeiAm` = heute. Ausgelassene Teststationen holt die nächste Einheit nach.
+**Beschwerde, Schmerz, Muskelkater, Entwarnung, Arzttermin** → `<Kit-Ordner>/skills/beschwerden/SKILL.md`.
 
 **Neuer Gesundheitsumstand** aus der Ausschlussliste in `<Kit-Ordner>/AGENTS.md` (Schutzregeln), z. B. Schwangerschaft oder ein neues Medikament, und ebenso der Wechsel in den Modus ohne Wiegen und Zählen (Warnzeichen unten) → in dieser Reihenfolge:
-1. **Schutz sichern** in `profile.json`, `gesundheit`: `defizitGesperrt: true`, `sperrgrund` in seinen Worten, `sperreSeit` = heute; beim Wechsel in den Modus dazu `keinWiegen: true`. Stand eine Freigabe in `arztFreigabeDefizit`, wandert sie als Satz mit Datum nach `hinweise` („Freigabe vom <Datum> galt vor dem neuen Grund: <rahmen>“), das Feld wird `null`; eine alte Freigabe gilt nie für einen neuen Grund.
+1. **Schutz sichern** in `profile.json`, `gesundheit`: `defizitGesperrt: true`, `sperrgrund` in seinen Worten, `sperreSeit` = heute; beim Wechsel in den Modus dazu `keinWiegen: true`. Stand eine Freigabe in `arztFreigabeDefizit`, wandert sie als Satz mit Datum nach `hinweise` („Freigabe vom <Datum> galt vor dem neuen Grund: <rahmen>“), das Feld wird `null`; eine alte Freigabe gilt nie für einen neuen Grund. `ernaehrung.zielKcal` und `tempoKgProWoche` werden `null`: Das waren Defizitwerte.
 2. **Rahmen neu klären:** Ein bisheriger `trainingsRahmen` wandert ebenso als Satz nach `hinweise`, das Feld wird `null`; frag nach dem Rahmen für die neue Lage (Ablauf `training`, „Vor jeder Ansage“).
 3. **Offene Ansage:** Steht eine in `offeneAnsage`, wird sie nicht mehr ausgeführt. Frag, ob sie schon stattfand: dann loggen nach seinen Angaben, sonst verwerfen (`null`). Eine neue Ansage gibt es erst mit Rahmen.
-4. **PLAN.md im Arbeitsordner anpassen:** die bisherige nach `privat/PLAN-bis-<JJJJ-MM-TT>.md` verschieben und `PLAN.md` neu aus `<Kit-Ordner>/vorlagen/PLAN.md` ableiten wie in `<Kit-Ordner>/skills/start/SKILL.md`, Schritte 6 bis 8, mit den aktuellen Angaben; eigene Änderungen aus `beschluesse.md` übernimmst du, soweit sie zum Schutz passen.
-5. **Übersicht:** Liegt `uebersicht.html` im Arbeitsordner, `python "<Kit-Ordner>/werkzeug/fitness.py" uebersicht` neu ausführen.
-6. Ist `keinWiegen` genau `false` und zeigt `lage` `phase: "B"`, folgt `<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt „Später gemeldeter Ausschlussgrund“, Schritt 3.
+4. **PLAN.md umbauen** nach `<Kit-Ordner>/skills/start/SKILL.md`, Abschnitt „Plan später umbauen“. Der Zähler, `planStart` und die Logs bleiben.
+5. Ist `keinWiegen` genau `false` und zeigt `lage` `phase: "B"`, folgt `<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt „Später gemeldeter Ausschlussgrund“, Schritt 3.
+6. `check`, und liegt `uebersicht.html` im Arbeitsordner, `python "<Kit-Ordner>/werkzeug/fitness.py" uebersicht` neu ausführen.
 
 Historische Logs bleiben unverändert.
 
-**Ärztliche Freigabe gemeldet** → frag nach, was genau gesagt wurde. `arztFreigabeDefizit` = `{ "datum", "rahmen", "erlaubtDefizit": true }` nur, wenn der Mensch bestätigt, dass die Ärztin oder der Arzt ein Kaloriendefizit ausdrücklich erlaubt hat; `rahmen` ist dieser Wortlaut, `datum` der Tag des Gesprächs (nicht in der Zukunft, nicht vor `sperreSeit`). „Training ist in Ordnung“ oder „nur Training“ ist keine Freigabe für ein Defizit; im Zweifel bleibt das Feld `null`, und Sätze ohne Defizit-Erlaubnis kommen nach `gesundheit.hinweise` oder `trainingsRahmen`.
+**Ärztliche Freigabe gemeldet, oder der Mensch will aus dem Schutz zurück** → Zwei Dinge sind getrennt: das Defizit und das Wiegen. Kläre beide einzeln; eine Freigabe für das eine ist keine für das andere.
+- *Defizit:* Frag, was genau gesagt wurde. `arztFreigabeDefizit` = `{ "datum", "rahmen", "erlaubtDefizit": true }` nur, wenn der Mensch bestätigt, dass die Ärztin oder der Arzt ein Kaloriendefizit ausdrücklich erlaubt hat; `rahmen` ist dieser Wortlaut, `datum` der Tag des Gesprächs (nicht in der Zukunft, nicht vor `sperreSeit`). `defizitGesperrt`, `sperrgrund` und `sperreSeit` bleiben stehen; die Freigabe hebt die Sperre auf, solange kein neuer Grund kommt. „Training ist in Ordnung“ oder „nur Training“ ist keine Freigabe für ein Defizit; im Zweifel bleibt das Feld `null`, und der Satz kommt nach `hinweise` oder `trainingsRahmen`.
+- *Offene Gesundheitsfrage nachgeholt:* War der einzige Sperrgrund eine unbeantwortete Frage und verneint der Mensch jetzt jede Ausschlussfrage ausdrücklich, gilt `<Kit-Ordner>/skills/start/SKILL.md`, Schritt 4, wie beim ersten Mal (`defizitGesperrt: false`, `sperreSeit: null`, `sperrgrund: null`, `keinWiegen: false`).
+- *Wiegen:* `keinWiegen: false` nur, wenn der Grund nach Angabe des Menschen nicht mehr besteht oder die behandelnde Ärztin, der Arzt oder die Therapeutin zugestimmt hat (Satz mit Datum in `hinweise`), nie allein auf Wunsch. Bei einer Essstörung, auch einer früheren, braucht es die Zustimmung. Die Sperre des Defizits bleibt davon unberührt.
 
-**Blutwerte** → je Wert ein Eintrag in `laborLog` mit Datum des Befunds, `wert` (Name), `ergebnis`, `einheit` und `referenz` (Bereich des Labors, wörtlich). Werte außerhalb des Referenzbereichs nennst du als solche und verweist an die Ärztin oder den Arzt; keine Deutung. Danach Supplements aus `profile.json` gegen `<Kit-Ordner>/wiki/supplements.md` durchgehen, zuerst mit der Prüfung auf Risikogruppen und Unbekanntes aus `<Kit-Ordner>/skills/fragen/SKILL.md`, Absatz „Supplements für den Menschen selbst“; erst dann Vorschläge, jeder mit Marke aus dem Wiki.
+Hat sich danach etwas gelockert, folgt die **Rückkehr**, in dieser Reihenfolge:
+1. **Rahmen:** Ein ärztlicher Trainingsrahmen gilt weiter, bis die Praxis ihn ändert.
+2. **Grenzen:** Ist ein Defizit wieder erlaubt, Untergrenze und Tempo wie in `<Kit-Ordner>/skills/start/SKILL.md`, Schritt 7, neu vereinbaren, innerhalb des Rahmens der Freigabe; `zielKcal` bleibt `null`, bis der Essensplan startet.
+3. **PLAN.md umbauen** nach `<Kit-Ordner>/skills/start/SKILL.md`, Abschnitt „Plan später umbauen“: Zeilen, die der Schutz gestrichen hatte, kommen aus der Vorlage zurück.
+4. **Essen:** Mit einem Schnitt in `lage` geht es weiter mit `<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt 3, Ablauf (a) oder (d); dort endet auch die offene Erhaltungspause. Ohne Schnitt zuerst wieder wiegen, wenn `keinWiegen` genau `false` ist.
+5. Beschluss in `beschluesse.md`, `check`, Übersicht wie oben. Sag in zwei Sätzen, was jetzt wieder gilt und was geschützt bleibt.
 
-**Arzttermin geplant**, oder Blutwerte sollen besprochen werden → nichts loggen; anbieten, die Liste für den Termin vorzubereiten. Gibt es `arzt-checkliste.md` im Arbeitsordner schon, überschreibst du sie nie: mit dem Menschen dort aktualisieren. Sonst `<Kit-Ordner>/vorlagen/arzt-checkliste.md` dorthin kopieren (steht in der `.gitignore` des Kits) und mit dem Menschen ausfüllen (Fragen, offene Beschwerden aus `beschwerdeLog`, Supplements aus `profile.json`). Zeilen mit „(Nicht im Modus ohne Wiegen)“ streichst du im Modus ohne Wiegen und Zählen ganz, sonst nur die Markierung. `{{VORHABEN}}` füllst du im Modus ohne Wiegen oder bei gesperrtem Defizit (Abschnitt 1 in `<Kit-Ordner>/skills/essensplan/SKILL.md`) ohne Defizit, Zielgewicht und Kalorienzahlen: nur Training und Essen ohne Zahlen bzw. auf Erhaltung. Die Vorlage selbst bleibt leer.
+**Blutwerte** → je Wert ein Eintrag in `laborLog` mit Datum des Befunds, `wert` (Name), `ergebnis`, `einheit` und `referenz` (Bereich des Labors, wörtlich). Werte außerhalb des Referenzbereichs nennst du als solche und bietest an, sie mit einer passenden Frage in die Liste oder Zusammenfassung für den Arzttermin aufzunehmen (`<Kit-Ordner>/skills/beschwerden/SKILL.md`, Abschnitt 6). Eine Vermutung, woran es liegen könnte, ist erlaubt, als Vermutung mit Gründen. Danach Supplements aus `profile.json` gegen `<Kit-Ordner>/wiki/supplements.md` durchgehen, zuerst mit der Prüfung auf Risikogruppen und Unbekanntes aus `<Kit-Ordner>/skills/fragen/SKILL.md`, Absatz „Supplements für den Menschen selbst“; erst dann Vorschläge, jeder mit Marke aus dem Wiki.
 
 **Supplement geändert** → `supplementLog` mit `aenderung` als Satz, dazu `profile.json`, `supplements.nimmt` anpassen und `supplements.stand` auf heute.
 
@@ -84,6 +94,6 @@ Ein Meilenstein bekommt einen Satz Anerkennung, ohne Übertreibung.
 
 ## Warnzeichen
 
-Wiegt sich der Mensch mehrmals täglich und leidet darunter, will er Essen durch Hungern ausgleichen oder unter die Untergrenze: freundlich benennen, nichts verschärfen, Gespräch mit Hausarzt oder einer Beratungsstelle für Essstörungen empfehlen (`<Kit-Ordner>/AGENTS.md`, Schutzregeln). Belastet ihn das Wiegen oder nennt er eine Essstörung: Wechsel in den Modus ohne Wiegen und Zählen mit allen Schritten unter „Neuer Gesundheitsumstand“ (oben); danach fragst du nicht mehr nach Gewichten und erinnerst nicht ans Wiegen. Zurück auf `keinWiegen: false` nur, wenn der Grund nach Angabe des Menschen nicht mehr besteht oder die behandelnde Ärztin, der Arzt oder die Therapeutin zugestimmt hat (Satz mit Datum in `hinweise`), nie allein auf Wunsch. Die Sperre des Defizits hebt nur eine gültige ärztliche Freigabe auf.
+Wiegt sich der Mensch mehrmals täglich und leidet darunter, will er Essen durch Hungern ausgleichen oder unter die Untergrenze: freundlich benennen, nichts verschärfen, Gespräch mit Hausarzt oder einer Beratungsstelle für Essstörungen empfehlen (`<Kit-Ordner>/AGENTS.md`, Schutzregeln). Belastet ihn das Wiegen oder nennt er eine Essstörung: Wechsel in den Modus ohne Wiegen und Zählen mit allen Schritten unter „Neuer Gesundheitsumstand“ (oben); danach fragst du nicht mehr nach Gewichten und erinnerst nicht ans Wiegen. Der Weg zurück steht oben unter „aus dem Schutz zurück“.
 
 Herkunft: eigener Skill

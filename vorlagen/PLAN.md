@@ -44,7 +44,7 @@ Jede Einheit hat eine **Basis** (A oder B, immer im Wechsel) und eine **Länge**
 
 Dazu zwei Sonderformen ohne Basis:
 
-- **Einstiegstest** (~25 Min): einmalig als erste Einheit, siehe unten.
+- **Einstiegstest** (~25 Min): einmalig als erste Einheit, siehe unten. Geht nur eine Station, ist es eine Mini, und der Test bleibt offen.
 - (Nicht ohne Stange) **Mini** (5-10 Min): zwei Sätze Hängen (Dead Hang 2 × 20-30 s; wer noch nicht hängen kann: stehen 2 × 30 s, dann Scapula Pull 2 × 8-10) und zwei Sätze der Schwerpunkt-Übung in Bewegung (1 oder 2), die in der letzten Einheit nicht dran war. Für den Tag nach einer Einheit oder wenn nichts anderes geht. Das Mini-Hängen hat im Log die eigene id `haengen` und lässt `klimmzug` unberührt.
 - (Ohne Stange) **Mini ohne Stange** (5 Min): zwei Sätze der Schwerpunkt-Übung in Bewegung (1 oder 2), die in der letzten Einheit nicht dran war; Hängen gibt es nicht.
 - (Ohne Stange) **Ersatz in den Einheiten:** An die Stelle von „Zug nach oben“ tritt Bauchlage I-Y-T-W (2 bis 4 Wiederholungen, je Form 5 bis 10 s halten, id `klimmzug`, Stufe „Bauchlage I-Y-T-W“): eine Übung für die Schulterblatt-Muskulatur ohne Zuglast, keine Zugübung; eine belegte gerätefreie Zugübung gibt es im Wiki nicht. Schwerpunkt 1 wird der Reverse Crunch (id `rumpfHaengend`, Stufe „Reverse Crunch“), Schwerpunkt 2 dafür der Dead Bug (id `rumpfCrunch`, Stufe „Dead Bug“), damit Basis A und B nicht dieselbe Übung haben. Alle drei Blöcke stehen im Wiki des Kits, Seite `uebungen.md`.
@@ -160,7 +160,11 @@ Geräte: {{GERAETE}}. Ausführung, Fehler und Video je Übung: Wiki des Kits, Se
 
 **Warmup-ids** (damit eine Beschwerde sie nennen kann): `warmupArmkreisen`, `warmupBandPullApart`, `warmupSchulterblattLiegestuetz`, `warmupGobletSquat`.
 
-**Der Schwerpunkt ist in jeder Einheit dabei**, immer mit einer Übung in Bewegung (1 oder 2). Beim Rumpf gilt: Bauchübungen machen den Muskel dicker; das Fett darüber geht über die Gesamtbilanz weg, nicht gezielt am Bauch (Wiki des Kits, Seite `bauchmuskeln.md`).
+**Frühere ids** (Übungen, die im Log stehen und nicht mehr im Pool sind): keine.
+
+**Der Schwerpunkt ist in jeder Einheit dabei**, immer mit einer Übung in Bewegung (1 oder 2).
+
+(Nicht im Modus ohne Wiegen) Beim Rumpf gilt: Bauchübungen machen den Muskel dicker; das Fett darüber geht über die Gesamtbilanz weg, nicht gezielt am Bauch (Wiki des Kits, Seite `bauchmuskeln.md`).
 
 ### Steigern
 
@@ -200,8 +204,8 @@ Jede Rückmeldung zu einer Übung landet im Log: `gern`, `neutral`, `ungern`, da
 | Einheit | nach jedem Training | Rückmeldung an die KI |
 | (Nicht im Modus ohne Wiegen) Taille, dazu ein Foto für sich selbst | einmal im Monat | Maßband auf Bauchnabelhöhe; Foto in gleicher Pose und gleichem Licht, abgelegt in `fotos/` |
 | Supplements | nur bei Änderung | ein Satz |
-| Beschwerden | wenn sie auftreten | ein Satz, wird als Fakt geloggt |
-| Blutwerte | nach dem Arzttermin | Befund nennen, die KI trägt ein |
+| Beschwerden, auch Muskelkater und kleine Zerrungen | wenn sie auftreten | ein Satz; die KI fragt kurz nach, gibt Tipps, passt das Training an und hält den Verlauf fest |
+| Blutwerte | nach dem Arzttermin | Befund nennen, die KI trägt ein und sammelt Fragen für die Praxis |
 
 ## Meilensteine (ohne Datum, voneinander unabhängig)
 

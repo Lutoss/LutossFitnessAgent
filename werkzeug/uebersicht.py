@@ -1,7 +1,8 @@
-"""Befehl uebersicht des LutossFitnessAgent (F16, G1, G3, G9, G10): eine geschlossene HTML-Seite.
+"""Befehl uebersicht des LutossFitnessAgent: eine geschlossene HTML-Seite.
 
 Wird von fitness.py geladen und rechnet mit dessen Funktionen. Alles, was aus den
-Dateien kommt, wird HTML-maskiert. Keine externen Ressourcen, kein JavaScript.
+Dateien kommt, wird HTML-maskiert; im Modus ohne Wiegen kommt nur auf die Seite, was
+eine Positivliste erlaubt. Keine externen Ressourcen, kein JavaScript.
 Alles Datierte wird auf den Stichtag gefiltert. Geschrieben wird nur
 uebersicht.html im Arbeitsordner, über eine temporäre Datei daneben.
 """
@@ -9,6 +10,7 @@ uebersicht.html im Arbeitsordner, über eine temporäre Datei daneben.
 import datetime as dt
 import html
 import os
+import re
 import tempfile
 from pathlib import Path
 
@@ -16,11 +18,11 @@ import fitness as F
 
 GEWICHT_TAGE = 84   # zwölf Wochen
 EINHEIT_WOCHEN = 8
-KG_MAX = 1000.0     # darüber zeichnet das Diagramm nicht (G10)
+KG_MAX = 1000.0     # darüber zeichnet das Diagramm nicht
 LEER = '<p class="leer">Noch keine Einträge</p>'
 OHNE_ZAHLEN = "Essen ohne Zahlen: Ideen für Mahlzeiten auf Zuruf."
 RAHMEN_KLAEREN = '<p class="hinweis">Erst den erlaubten Rahmen klären.</p>'
-# H4: im Modus ohne Wiegen nur diese Meilensteine, mit festem Text, ohne Bezug zu Gewicht, Maßen oder Essen
+# im Modus ohne Wiegen nur diese Meilensteine, mit festem Text, ohne Bezug zu Gewicht, Maßen oder Essen
 NEUTRALE_MEILENSTEINE = {
     "einstiegstest": "Einstiegstest gemacht",
     "achtIn28Tagen": "Acht gezählte Einheiten in 28 Tagen",
@@ -28,6 +30,78 @@ NEUTRALE_MEILENSTEINE = {
     "klimmzug3": "Drei freie Klimmzüge",
     "klimmzug5": "Fünf freie Klimmzüge",
 }
+IM_LOG = "steht im Log"
+AUSGESETZT = "ausgesetzt bis zur Entwarnung"
+ERST_KLAEREN = '<p class="hinweis">Erst klären, welche Übungen wegen der Beschwerde ausfallen.</p>'
+ZIEL_UNTER_GRENZE = "Ziel klären: Es liegt unter der Grenze."
+ZIEL_OHNE_GRENZE = "Ziel klären: Es fehlt eine gültige Untergrenze."
+ARZT_HINWEIS = ("Bei starken, neuen oder anhaltenden Beschwerden hilft die Arztpraxis weiter; eine Zusammenfassung "
+                "für den Termin schreibt dir die KI.")
+
+# ---- Positivliste für den Modus ohne Wiegen: Wörter der Stufenleitern in der Planvorlage
+STUFEN_WOERTER = set("""
+    dead hang hängen stehen scapula pull ups up band klimmzug klimmzüge dickes dickem dickstes dickstem dünnes dünnem
+    dünnstes dünnstem mittleres mittlerem negativ freier freie frei einzelwiederholungen kb kettlebell rudern einarmig
+    einarmiges mit ohne ablassen langsamer langsam pause oben unten im am an auf der dem den die und oder bis à je
+    seite liegestütz liegestütze hände füße knie erhöht normal overhead press drücken goblet squat split reverse lunge
+    kniebeuge leicht leichte leichter leichtes schwer schwere schwerer schweres romanian deadlift einbeinig einbeiniger
+    swing seitheben face apart aparts bauchlage i y t w hanging leg raise raises becken einrollen gestreckte
+    gestreckten beine beinen crunch kniender plank long lever hollow hold dead bug side suitcase carry hammer curl
+    trizepsdrücken trizeps probesatz stuhl stange tischkante boden wand stufe unterste rumpf halten armkreisen
+    schulterblatt mini sauber saubere knee schnelle dicksten dünnste stark starkes starkem mittel
+""".split())
+# eine Last steht nur hinter einem Gerät oder einer Übung mit Kettlebell, nie allein
+RE_LAST = re.compile(r"(?<![\w,.])(?:Kettlebell|KB|Goblet Squat|Split Squat|Reverse Lunge|Romanian Deadlift|Rudern|"
+                     r"Overhead Press|Swing|Hammer Curl|Suitcase Carry) ([0-9]{1,2}) kg(?!\w)")
+LAST_MAX = 48
+RE_HALTEZEIT = re.compile(r"(?<![\w,.])[0-9]{1,2} (?:s|Sekunden)(?!\w)")
+WDH = r"(?:[0-4]?[0-9]|50)"          # Wiederholungen je Satz
+SEK = r"(?:[0-2]?[0-9]?[0-9]|300) ?(?:s|Sekunden)"
+ZUSATZ = r"(?: (?:à|je) [0-9]{1,2} ?s)?(?: je Seite)?"
+# Sätze, Wiederholungen und Sekunden: 3×10, 3 × 8-10, 3×20 s, 3×2 à 5 s, 3×8 je Seite, 10/9/8, 12 Wdh, 45 s
+RE_DOSIS = re.compile(
+    r"(?<![\w,.×/-])(?:"
+    rf"(?:10|[1-9]) ?[×x] ?(?:{SEK}|{WDH}(?:[-–]{WDH})?(?: ?(?:s|Wdh))?){ZUSATZ}"
+    rf"|{WDH}(?:/{WDH})+(?: ?(?:s|Wdh))?(?: je Seite)?"
+    rf"|{WDH} (?:Wdh|Wiederholungen)(?: je Seite)?"
+    rf"|{SEK}(?: je Seite)?"
+    r")(?![\w×/-]|[.,][0-9])")
+
+
+def stufe_erlaubt(text):
+    """True, wenn text nur aus Wörtern der Planvorlage, Kettlebell-Gewichten bis 48 kg und Haltezeiten besteht."""
+    if any(int(last) > LAST_MAX for last in RE_LAST.findall(text)):
+        return False
+    rest = RE_HALTEZEIT.sub(" ", RE_LAST.sub(" ", text)).replace("ohne Gewicht", " ")
+    return all(wort.lower() in STUFEN_WOERTER for wort in re.split(r"[\s,;:()/+·→–-]+", rest) if wort)
+
+
+def neutrale_stufe(wert):
+    """Modus ohne Wiegen: die Stufe, wenn die Positivliste sie erlaubt, sonst „steht im Log“."""
+    if wert is None or wert == "":
+        return ""
+    return m(wert) if isinstance(wert, str) and stufe_erlaubt(wert) else IM_LOG
+
+
+def neutrale_dosis(wert):
+    """Modus ohne Wiegen: Sätze, Wiederholungen und Sekunden, auch mit einer erlaubten Stufe, sonst „steht im Log“."""
+    if wert is None or wert == "":
+        return ""
+    if not isinstance(wert, str):
+        return IM_LOG
+    rest, anzahl = RE_DOSIS.subn(" , ", wert)
+    return m(wert) if anzahl and stufe_erlaubt(rest) else IM_LOG
+
+
+def neutraler_name(uid):
+    """Fester Name zu einer id der Planvorlage, nie die id selbst."""
+    return m(F.UEBUNG_NAMEN.get(uid) or F.WARMUP_NAMEN.get(uid) or "weitere Übung") if isinstance(uid, str) \
+        else "weitere Übung"
+
+
+def aus_liste(wert, erlaubt):
+    """wert, wenn er in der festen Liste steht, sonst leer."""
+    return m(wert) if isinstance(wert, str) and wert in erlaubt else ""
 
 
 def m(wert):
@@ -160,6 +234,15 @@ def einheiten_svg(training, heute, mindestziel):
 
 # ---------------------------------------------------------------- Abschnitte
 
+def rueckfrage(lage):
+    """Satz zu auffälligen Gewichten, die nicht mitgerechnet sind."""
+    anzahl = len(lage["gewichtRueckfrage"] or [])
+    if not anzahl:
+        return ""
+    return (f'<p class="hinweis">{anzahl} {"Gewichtswert wartet" if anzahl == 1 else "Gewichtswerte warten"} auf eine '
+            f'Rückfrage und {"ist" if anzahl == 1 else "sind"} nicht eingerechnet.</p>')
+
+
 def abschnitt_lage(lage):
     tage = lage["tageSeitLetzterEinheit"]
     felder = [("Tage seit der letzten Einheit",
@@ -169,22 +252,46 @@ def abschnitt_lage(lage):
     if not lage["keinWiegen"]:
         schnitt = lage["siebenTageSchnittKg"]
         felder.append(("Sieben-Tage-Schnitt", (f'<div class="zahl">{F.deutsch(schnitt)} kg</div>' if schnitt is not None
-                       else f'<p class="leer">Noch zu wenige Werte ({lage["anzahlWerteSiebenTage"]} von 3)</p>')))
+                       else f'<p class="leer">Noch zu wenige Werte ({lage["anzahlWerteSiebenTage"]} von 3)</p>')
+                       + rueckfrage(lage)))
     inhalt = "".join(f'<div class="kennzahl"><div class="etikett">{t}</div>{w}</div>' for t, w in felder)
     return karte("Lage", f'<div class="kennzahlen">{inhalt}</div>')
 
 
 def rahmen_fehlt(profil, heute):
-    """G3, H7: Trainingsrahmen nötig (Defizit gesperrt oder keinWiegen) und ohne sichtbaren Text."""
+    """Trainingsrahmen nötig (Defizit gesperrt oder keinWiegen) und ohne sichtbaren Text."""
     rahmen = F.abschnitt(profil, "gesundheit").get("trainingsRahmen")
     return not F.sichtbar(rahmen) and F.defizit_gesperrt(profil, heute)
 
 
-def abschnitt_naechste(daten, profil, heute):
+class Aussetzungen:
+    """Welche Übungen wegen offener Beschwerden ausgesetzt sind.
+
+    Ist bei einer offenen Beschwerde nicht sicher, welche Übung betroffen ist, sind es alle; eine Übung mit
+    unbekannter id gilt als ausgesetzt, sobald überhaupt eine ausfällt."""
+
+    def __init__(self, ordner, daten, heute):
+        uebungen, warmup, _ = F.bekannte_ids(ordner)
+        self.bekannt = uebungen | warmup
+        log = daten.get("beschwerdeLog")
+        self.unklar = log is not None and not isinstance(log, list)
+        self.ids = set()
+        for beschwerde in F.offene_beschwerden(daten, heute):
+            ids = F.betroffene(beschwerde, self.bekannt)
+            if ids is None:
+                self.unklar = True
+            else:
+                self.ids |= ids
+
+    def gilt_fuer(self, uid):
+        return self.unklar or uid in self.ids or bool(self.ids and uid not in self.bekannt)
+
+
+def abschnitt_naechste(daten, profil, ausgesetzt, heute, kein_wiegen):
     teile = []
     zaehler = daten.get("zaehler") if isinstance(daten.get("zaehler"), dict) else {}
     if rahmen_fehlt(profil, heute):
-        # H4: ohne Rahmen keine Ansage, keine Stufen, Sollwerte oder nächsten Schritte
+        # ohne Rahmen keine Ansage, keine Stufen, Sollwerte oder nächsten Schritte
         return karte("Nächste Basis der Rotation", RAHMEN_KLAEREN)
     if bis_stichtag(zaehler.get("einstiegstest"), heute) is None:
         teile.append('<p class="hinweis">Der Einstiegstest steht noch aus.</p>')
@@ -195,16 +302,29 @@ def abschnitt_naechste(daten, profil, heute):
     ansage = daten.get("offeneAnsage")
     datum = bis_stichtag(ansage.get("datum"), heute) if isinstance(ansage, dict) else None
     if datum:
-        kopf = " · ".join(m(ansage.get(k)) for k in ("laenge", "basis") if ansage.get(k))
+        kopf = " · ".join(x for x in (aus_liste(ansage.get("laenge"), F.LAENGEN),
+                                      aus_liste(ansage.get("basis"), F.PHASEN)) if x)
         teile.append(f'<p>Offene Ansage vom {tt_mm(datum)}{": " + kopf if kopf else ""}</p>')
-        zeilen = [f'<tr><td>{m(u.get("id"))}</td><td>{m(u.get("stufe"))}</td><td>{m(u.get("soll"))}</td></tr>'
-                  for u in F.liste(ansage, "uebungen") if isinstance(u, dict)]
+        if ausgesetzt.unklar:
+            teile.append(ERST_KLAEREN)
+        zeilen = []
+        for u in F.liste(ansage, "uebungen"):
+            if not isinstance(u, dict):
+                continue
+            uid = u.get("id") if isinstance(u.get("id"), str) else None
+            name = neutraler_name(uid) if kein_wiegen else m(u.get("id"))
+            if ausgesetzt.gilt_fuer(uid):
+                zeilen.append(f'<tr><td>{name}</td><td colspan="2">{AUSGESETZT}</td></tr>')
+                continue
+            stufe = neutrale_stufe(u.get("stufe")) if kein_wiegen else m(u.get("stufe"))
+            soll = neutrale_dosis(u.get("soll")) if kein_wiegen else m(u.get("soll"))
+            zeilen.append(f"<tr><td>{name}</td><td>{stufe}</td><td>{soll}</td></tr>")
         if zeilen:
             teile.append(tabelle(("Übung", "Stufe", "Soll"), zeilen))
     return karte("Nächste Basis der Rotation", "".join(teile) or LEER)
 
 
-def abschnitt_uebungen(daten, profil, heute):
+def abschnitt_uebungen(daten, profil, ausgesetzt, heute, kein_wiegen):
     if rahmen_fehlt(profil, heute):
         return karte("Übungen", RAHMEN_KLAEREN)
     uebungen = daten.get("uebungen") if isinstance(daten.get("uebungen"), dict) else {}
@@ -214,28 +334,38 @@ def abschnitt_uebungen(daten, profil, heute):
             continue
         datum = F.als_datum(u.get("letztesDatum"))
         if datum is not None and datum > heute:
-            continue  # H4: Stand nach dem Stichtag erscheint nicht
-        letzt = m(u.get("letztesErgebnis"))
+            continue  # Stand nach dem Stichtag erscheint nicht
+        if kein_wiegen:
+            name, stufe = neutraler_name(uid), neutrale_stufe(u.get("stufe"))
+            letzt, schritt = neutrale_dosis(u.get("letztesErgebnis")), neutrale_dosis(u.get("naechsterSchritt"))
+        else:
+            name, stufe = m(u.get("bereich") or uid), m(u.get("stufe"))
+            letzt, schritt = m(u.get("letztesErgebnis")), m(u.get("naechsterSchritt"))
+        if ausgesetzt.gilt_fuer(uid):
+            schritt = AUSGESETZT
         if datum is not None:
             letzt += f' <span class="leise">({tt_mm(datum)})</span>'
-        zeilen.append(f'<tr><td>{m(u.get("bereich") or uid)}</td><td>{m(u.get("stufe"))}</td><td>{letzt}</td>'
-                      f'<td>{m(u.get("naechsterSchritt"))}</td></tr>')
+        zeilen.append(f"<tr><td>{name}</td><td>{stufe}</td><td>{letzt}</td><td>{schritt}</td></tr>")
     if not zeilen:
         return karte("Übungen", LEER)
-    return karte("Übungen", tabelle(("Bereich", "Stufe", "Letztes Ergebnis", "Nächster Schritt"), zeilen))
+    return karte("Übungen", (ERST_KLAEREN if ausgesetzt.unklar else "")
+                 + tabelle(("Bereich", "Stufe", "Letztes Ergebnis", "Nächster Schritt"), zeilen))
 
 
 def abschnitt_essen(ordner, daten, profil, lage, heute):
     if lage["keinWiegen"]:
         return karte("Essen", f"<p>{OHNE_ZAHLEN}</p>")
     ernaehrung = F.abschnitt(profil, "ernaehrung")
-    # H3: dieselbe Grenze wie plan-summe und tag-summe; bei Erhaltung sind Ziel und Untergrenze die Erhaltung
-    art, grenze, grund = F.Grenzen(profil, daten, heute).am(heute)
+    # dieselbe Grenze wie plan-summe und tag-summe; bei Erhaltung sind Ziel und Untergrenze die Erhaltung
+    grenzen = F.Grenzen(profil, daten, heute)
+    art, grenze, grund = grenzen.am(heute)
     if art == "erhaltung":
         ziel = f"{F.deutsch(grenze)} kcal (Erhaltung)" if grenze is not None else None
         untergrenze = f"{F.deutsch(grenze)} kcal (Erhaltung)" if grenze is not None else None
     else:
-        ziel = f'{zahl_text(ernaehrung.get("zielKcal"))} kcal' if F.endlich(ernaehrung.get("zielKcal")) else None
+        ziel = f'{zahl_text(ernaehrung.get("zielKcal"))} kcal' if ernaehrung.get("zielKcal") is not None else None
+        if F.ziel_befund(profil, grenzen):
+            ziel = ZIEL_OHNE_GRENZE if grenzen.profil_untergrenze is None else ZIEL_UNTER_GRENZE
         untergrenze = f"{F.deutsch(grenze)} kcal" if grenze is not None else None
     werte = [("Phase", m(lage["phase"])), ("Ziel", ziel),
              ("Protein", f'{zahl_text(ernaehrung.get("proteinG"))} g' if F.endlich(ernaehrung.get("proteinG")) else None),
@@ -255,13 +385,23 @@ def abschnitt_essen(ordner, daten, profil, lage, heute):
     return karte("Essen", "".join(teile))
 
 
+def neutraler_bestwert(tid, eintrag):
+    """Modus ohne Wiegen: Name und Wert nur zu bekannten Tests, nur ganze Wiederholungen und Sekunden."""
+    if tid not in F.TEST_NAMEN:
+        return "weitere Übung", IM_LOG
+    wert, einheit = eintrag.get("wert"), eintrag.get("einheit")
+    if einheit not in ("Wdh", "s") or not F.ganze_zahl(0, 50 if einheit == "Wdh" else 300)(wert):
+        return m(F.TEST_NAMEN[tid]), IM_LOG
+    return m(F.TEST_NAMEN[tid]), f"{wert} {einheit}"
+
+
 def abschnitt_meilensteine(daten, heute, kein_wiegen):
     teile = []
     punkte = []
     for ms in F.liste(daten, "meilensteine"):
         if isinstance(ms, dict):
             if kein_wiegen:
-                # H4: keine Freitexte, nur feste Texte für trainingsbezogene Schlüssel
+                # keine Freitexte, nur feste Texte für trainingsbezogene Schlüssel
                 text = NEUTRALE_MEILENSTEINE.get(ms.get("id")) if isinstance(ms.get("id"), str) else None
                 if text is None:
                     continue
@@ -275,27 +415,41 @@ def abschnitt_meilensteine(daten, heute, kein_wiegen):
         teile.append(f'<h3>Meilensteine</h3><ul>{"".join(punkte)}</ul>')
     bestwerte = daten.get("bestwerte") if isinstance(daten.get("bestwerte"), dict) else {}
     werte = bestwerte.get("werte") if isinstance(bestwerte.get("werte"), dict) else {}
-    zeilen = [f'<tr><td>{m(tid)}</td><td>{zahl_text(w.get("wert"))} {m(w.get("einheit"))}</td>'
-              f'<td>{datum_text(w.get("datum"))}</td></tr>'
-              for tid, w in werte.items()
-              if isinstance(w, dict) and not (F.als_datum(w.get("datum")) and F.als_datum(w.get("datum")) > heute)]
+    zeilen = []
+    for tid, w in werte.items():
+        datum = F.als_datum(w.get("datum")) if isinstance(w, dict) else None
+        if not isinstance(w, dict) or (datum is not None and datum > heute):
+            continue
+        if kein_wiegen:
+            name, wert, wann = neutraler_bestwert(tid, w) + (datum_text(w["datum"]) if datum else "",)
+        else:
+            name, wert = m(tid), f'{zahl_text(w.get("wert"))} {m(w.get("einheit"))}'
+            wann = datum_text(w.get("datum"))
+        zeilen.append(f"<tr><td>{name}</td><td>{wert}</td><td>{wann}</td></tr>")
     if zeilen:
         teile.append("<h3>Bestwerte</h3>" + tabelle(("Test", "Wert", "Datum"), zeilen))
     return karte("Meilensteine und Bestwerte", "".join(teile) or LEER)
 
 
-def abschnitt_beschwerden(daten, heute):
+def abschnitt_beschwerden(daten, ausgesetzt, heute, kein_wiegen):
     punkte = []
-    for b in F.liste(daten, "beschwerdeLog"):
-        if not isinstance(b, dict) or bis_stichtag(b.get("datum"), heute) is None:
+    for b in F.offene_beschwerden(daten, heute):
+        b = b if isinstance(b, dict) else {}
+        datum = F.als_datum(b.get("datum"))
+        wann = datum_text(b["datum"]) if datum else "ohne gültiges Datum"
+        ids = [x for x in F.liste(b, "betrifft") if x != F.KEINE_UEBUNG]
+        if kein_wiegen:
+            # nie mit den Worten aus dem Log
+            namen = list(dict.fromkeys(neutraler_name(x) for x in ids))
+            punkte.append(f'<li><strong>{wann}</strong>{" " + ", ".join(namen) if namen else ""}</li>')
             continue
-        vorbei = bis_stichtag(b.get("vorbeiAm"), heute)
-        offen = b.get("status") == "offen" or (b.get("status") == "vorbei" and vorbei is None)
-        if offen:
-            betrifft = ", ".join(m(x) for x in F.liste(b, "betrifft"))
-            punkte.append(f'<li><strong>{datum_text(b.get("datum"))}</strong> {m(b.get("was"))}'
-                          f'{" <span class=leise>(" + betrifft + ")</span>" if betrifft else ""}</li>')
-    return karte("Offene Beschwerden", f'<ul>{"".join(punkte)}</ul>' if punkte else LEER)
+        betrifft = ", ".join(m(x) for x in ids)
+        punkte.append(f'<li><strong>{wann}</strong> {m(b.get("was"))}'
+                      f'{" <span class=leise>(" + betrifft + ")</span>" if betrifft else ""}</li>')
+    if not punkte:
+        return karte("Offene Beschwerden", ERST_KLAEREN if ausgesetzt.unklar else LEER)
+    return karte("Offene Beschwerden", (ERST_KLAEREN if ausgesetzt.unklar else "") + f'<ul>{"".join(punkte)}</ul>'
+                 + ("<p>Einzelheiten stehen im Log.</p>" if kein_wiegen else ""))
 
 
 STIL = """
@@ -343,19 +497,22 @@ footer{color:var(--leise);font-size:.85rem;text-align:center;margin-top:8px}
 
 
 def seite_bauen(ordner, daten, profil, heute):
-    lage = F.lage_berechnen(daten, profil, heute)
+    lage = F.lage_berechnen(ordner, daten, profil, heute)
+    kein_wiegen = lage["keinWiegen"]
+    ausgesetzt = Aussetzungen(ordner, daten, heute)
     teile = [abschnitt_lage(lage)]
-    if not lage["keinWiegen"]:
-        je_tag = F.gewichte_je_tag(F.liste(daten, "gewichtLog"), heute)
-        teile.append(karte("Gewicht, letzte zwölf Wochen", gewicht_svg(je_tag, heute) if je_tag else LEER))
+    if not kein_wiegen:
+        je_tag, _ = F.gewichte(profil, F.liste(daten, "gewichtLog"), heute)
+        teile.append(karte("Gewicht, letzte zwölf Wochen", gewicht_svg(je_tag, heute) if je_tag
+                           else rueckfrage(lage) or LEER))
     teile.append(karte("Einheiten je Woche", einheiten_svg(F.liste(daten, "trainingLog"), heute,
                                                            lage["mindestzielProWoche"])))
-    teile.append(abschnitt_naechste(daten, profil, heute))
-    teile.append(abschnitt_uebungen(daten, profil, heute))
+    teile.append(abschnitt_naechste(daten, profil, ausgesetzt, heute, kein_wiegen))
+    teile.append(abschnitt_uebungen(daten, profil, ausgesetzt, heute, kein_wiegen))
     teile.append(abschnitt_essen(ordner, daten, profil, lage, heute))
-    teile.append(abschnitt_meilensteine(daten, heute, lage["keinWiegen"]))
-    teile.append(abschnitt_beschwerden(daten, heute))
-    stand = m(daten.get("lastUpdated")) or "noch nicht gesetzt"
+    teile.append(abschnitt_meilensteine(daten, heute, kein_wiegen))
+    teile.append(abschnitt_beschwerden(daten, ausgesetzt, heute, kein_wiegen))
+    stand = m(daten["lastUpdated"]) if F.als_datum(daten.get("lastUpdated")) else "noch nicht gesetzt"
     if heute < dt.date.today():
         stand += " · Rückblick: Stufen, Rotation und Profil zeigen den heutigen Stand, nicht den am Stichtag"
     return ("<!DOCTYPE html>\n<html lang=\"de\"><head><meta charset=\"utf-8\">"
@@ -363,8 +520,7 @@ def seite_bauen(ordner, daten, profil, heute):
             f"<title>Übersicht {tt_mm(heute)}{heute.year}</title><style>{STIL}</style></head><body><main>"
             f"<h1>Übersicht</h1><p class=\"leise\">Stichtag {tt_mm(heute)}{heute.year}</p>"
             + "".join(teile)
-            + f"<footer>Stand der Daten: {stand} · Dieses Werkzeug ist kein Arzt: Schmerzen, Beschwerden "
-              "und Blutwerte gehören zum Hausarzt.</footer></main></body></html>\n")
+            + f"<footer>Stand der Daten: {stand} · {ARZT_HINWEIS}</footer></main></body></html>\n")
 
 
 def befehl_uebersicht(ordner, heute_text):
@@ -374,7 +530,7 @@ def befehl_uebersicht(ordner, heute_text):
     seite = seite_bauen(ordner, daten, profil, heute)
     try:
         inhalt = seite.encode("utf-8")
-    except UnicodeEncodeError:  # H8: einzelnes Surrogat, vor dem Schreiben zurückweisen
+    except UnicodeEncodeError:  # einzelnes Surrogat, vor dem Schreiben zurückweisen
         raise F.Bedienfehler("tracking.json oder profile.json enthält ein ungültiges Zeichen (einzelnes Surrogat). "
                              "Datei reparieren, dann erneut aufrufen.")
     ziel = ordner / "uebersicht.html"
@@ -391,7 +547,7 @@ def befehl_uebersicht(ordner, heute_text):
     finally:
         if temp and os.path.exists(temp):
             try:
-                os.unlink(temp)  # H8: nur die eigene Zwischendatei, in jedem Fehlerfall
+                os.unlink(temp)  # nur die eigene Zwischendatei, in jedem Fehlerfall
             except OSError:
                 pass
     print(ziel.resolve())

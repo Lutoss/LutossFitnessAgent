@@ -8,9 +8,11 @@ Diese Anleitung erklärt, wie das Kit gedacht ist und auf welchen Lehren es beru
 - Sie **sagt dir, was heute dran ist**, passend zu deiner Zeit, deinen Geräten und dem, was zuletzt lief.
 - Sie **rechnet**: Trend statt Tageswert, Essensplan aus Zutaten, Einkaufsliste.
 - Sie **sucht**: Ausführung einer Übung, Quellen zu einer Frage, Angebote der Märkte in deiner Nähe.
+- Sie **hilft bei kleinen Beschwerden**: Bei Muskelkater, einer leichten Zerrung oder einem Ziehen fragt sie kurz nach, gibt Tipps, passt das Training an und fragt ein paar Tage später nach. Eine Vermutung sagt sie als Vermutung und mit Gründen.
+- Sie **arbeitet deiner Ärztin oder deinem Arzt zu**: Sie sammelt den Verlauf mit Daten, deine Fragen, Trainings- und Messwerte und fasst sie auf Wunsch auf höchstens zwei Seiten zusammen. Die Datei bekommst nur du.
 - Sie **widerspricht dir nicht aus Prinzip, aber sie bremst**, wenn du unter deine Untergrenze willst oder schneller abnehmen willst als vereinbart.
 
-Was sie nicht tut: Sie trainiert nicht für dich, sie ersetzt keine Ärztin und keinen Arzt, und sie irrt sich. Deshalb rechnet in diesem Kit ein kleines Programm nach, und im Wiki trägt jede Aussagezeile eine Quelle.
+Trainieren musst du selbst, Diagnose und Behandlung bleiben bei der Arztpraxis, und die KI irrt sich auch einmal. Deshalb rechnet in diesem Kit ein kleines Programm nach, und im Wiki trägt jede Aussagezeile eine Quelle.
 
 ## Das Prinzip
 
@@ -31,6 +33,8 @@ Was sie nicht tut: Sie trainiert nicht für dich, sie ersetzt keine Ärztin und 
 | `Plan für nächste Woche` | baut Essensplan und Einkaufsliste, rechnet jeden Tag nach |
 | `Angebote` | sucht, was von deiner Liste diese Woche wo günstig ist |
 | `statt Reis gab es Pizza` | hält die Abweichung fest, ohne Vortrag |
+| `Muskelkater in den Beinen, 3 von 10` | fragt kurz nach, gibt Tipps, lässt die betroffenen Übungen ruhen und fragt zwei Tage später nach |
+| `Ich habe Freitag einen Arzttermin` | stellt deine Fragen zusammen und auf Wunsch eine Zusammenfassung des Verlaufs |
 | `Wochencheck` | Einheiten, Trend, Steigerungen, nächster Fokus |
 
 Mehr musst du dir nicht merken. Du darfst alles in eigenen Worten sagen oder diktieren.
@@ -52,7 +56,7 @@ Jede Lehre nennt, worauf sie sich stützt: **Erfahrung** (aus der Arbeit mit dem
 11. **Die Geräteliste stimmt nur, wenn du nachsiehst.** Die erste Sitzung fragt deshalb nach dem, was wirklich da ist. *Erfahrung*
 12. **Eine einzige Log-Datei, und die wird geprüft.** Es gilt: lesen, prüfen, einordnen, schreiben, prüfen. Schreiben tut die KI; `werkzeug/fitness.py check` prüft die Datei danach, schreibt und sichert aber selbst nichts. *Erfahrung*
 13. **Nach einer Pause leichter einsteigen, nicht aufholen.** Eine ausgefallene Woche kostet über Monate wenig ([wiki/training-grundlagen.md](wiki/training-grundlagen.md)); nach mehr als zwei Wochen beginnt die nächste Einheit eine Stufe leichter. *Quelle und Praxis*
-14. **Werte vom Arzt schlagen Selbsttests und Vermutungen.** Die KI hält Beschwerden und Blutwerte fest und bereitet den Termin vor (`vorlagen/arzt-checkliste.md`); einordnen tut sie nicht. *Praxis*
+14. **Werte vom Arzt schlagen Selbsttests und Vermutungen.** Die KI hält Beschwerden und Blutwerte fest, sagt, was sie vermutet und was unklar ist, und bereitet den Termin vor. Was die Praxis sagt, geht ihrer Vermutung vor. *Praxis*
 
 Ob das System in dieser Form über Monate trägt, ist nicht belegt.
 
@@ -63,8 +67,9 @@ Ob das System in dieser Form über Monate trägt, ist nicht belegt.
 - **Fotografier Etiketten**, statt Nährwerte zu schätzen.
 - **Sag, was dich nervt.** Eine Übung, die du nicht magst, wird ersetzt, wenn der Plan eine Alternative hat.
 - **Melde dich auch nach einer Pause.** Die KI nennt den Stand in einem Satz und macht weiter.
-- **Frag nach der Quelle**, wenn dir etwas seltsam vorkommt, und geh mit allem Medizinischen zur Ärztin oder zum Arzt.
+- **Sag früh, wenn etwas zwickt**, und gern mit einer Zahl von 0 bis 10. Daraus entsteht der Verlauf, der in der Praxis hilft.
+- **Frag nach der Quelle**, wenn dir etwas seltsam vorkommt.
 
-## Was diese Anleitung nicht ist
+## Wann es zuerst zur Ärztin oder zum Arzt geht
 
-Keine medizinische Beratung, kein Ernährungsplan für jeden und kein Erfolgsversprechen. Wer unter 18 ist, schwanger ist oder stillt, eine Essstörung hat oder hatte, untergewichtig ist oder eine Krankheit hat oder Medikamente nimmt, die Gewicht, Blutzucker oder Herz betreffen, spricht vor einem Kaloriendefizit mit einer Ärztin oder einem Arzt; die KI des Kits baut in diesen Fällen keinen Defizit-Plan, solange keine ärztliche Freigabe ausdrücklich ein Defizit erlaubt, und mit 1.200 kcal am Tag oder weniger plant sie nie, auch nicht mit Freigabe.
+Wer unter 18 ist, schwanger ist oder stillt, eine Essstörung hat oder hatte, untergewichtig ist oder eine Krankheit hat oder Medikamente nimmt, die Gewicht, Blutzucker oder Herz betreffen, spricht vor einem Kaloriendefizit mit einer Ärztin oder einem Arzt; die KI des Kits baut in diesen Fällen keinen Defizit-Plan, solange keine ärztliche Freigabe ausdrücklich ein Defizit erlaubt, und mit 1.200 kcal am Tag oder weniger plant sie nie, auch nicht mit Freigabe.

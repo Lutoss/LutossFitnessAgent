@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
 """Werkzeug des LutossFitnessAgent: check, lage, plan-summe, tag-summe, uebersicht.
 
-Spezifikation: Formatbeschreibung des Kits, Abschnitte "Einträge in tracking.json",
-"Essensplan-Datei", "Werkzeug", "Festlegungen 0.2" (F1 bis F16) und
-"Festlegungen 0.2.1" (G1 bis G10, gehen vor). Nur Standardbibliothek, Python 3.9+.
+Prüft und rechnet mit den Dateien im Arbeitsordner; was es prüft und was nicht, steht in
+werkzeug/README.md. Nur Standardbibliothek, Python 3.9+.
 Exit-Codes: 0 in Ordnung, 1 Befund, 2 Bedienfehler oder Datei fehlt.
 """
 
 import sys
 
-sys.dont_write_bytecode = True  # H8: kein __pycache__ im Kit-Ordner
+sys.dont_write_bytecode = True  # kein __pycache__ im Kit-Ordner
 
 import argparse
 import datetime as dt
@@ -26,10 +25,38 @@ VORLAGEN = Path(__file__).resolve().parent.parent / "vorlagen"
 GEZAEHLT = ("Test", "Kurz", "Standard", "Lang")
 LAENGEN = GEZAEHLT + ("Mini",)
 OHNE_BASIS = ("Test", "Mini")
+MINDEST_UEBUNGEN = 2   # so viele verschiedene Übungen braucht jede gezählte Einheit
+MINDESTZIEL_VORGABE = 2
 BEWERTUNGEN = ("gern", "neutral", "ungern", None)
 STATUS = ("offen", "vorbei")
 ARTEN = ("abweichung", "mahlzeit")
 PHASEN = ("A", "B")
+BESCHWERDE_ARTEN = ("muskelkater", "zerrung", "schmerz", "sonstiges")
+KEINE_UEBUNG = "keine"  # in beschwerdeLog.betrifft: geklärt, keine Übung fällt aus
+BESTWERT_EINHEITEN = ("Wdh", "s", "kg")
+# Gewichtssprung: erlaubte Abweichung vom Bezugswert in Prozent, je volle Woche Abstand mehr, mit Obergrenze
+KG_MIN, KG_MAX = Decimal(30), Decimal(300)
+SPRUNG_PROZENT, SPRUNG_JE_WOCHE, SPRUNG_MAX = 4, 1, 20
+# Plan über dem Ziel: erlaubt sind je Tag 15 %, im Tagesmittel der Datei 5 %
+TAG_UEBER_ZIEL, MITTEL_UEBER_ZIEL = Decimal("1.15"), Decimal("1.05")
+# Übungen, Warmup-Teile und Tests der Planvorlage mit festen Namen für Seiten ohne Freitext
+UEBUNG_NAMEN = {
+    "klimmzug": "Zug nach oben", "rudern": "Zug zum Körper", "liegestuetz": "Drücken nach vorn",
+    "overheadPress": "Drücken nach oben", "kniebeuge": "Beine, Knie", "hueftbeuge": "Beine, Hüfte",
+    "swing": "Swing", "seitheben": "Seitheben", "facePull": "Face Pull", "rumpfHaengend": "Rumpf hängend",
+    "rumpfCrunch": "Rumpf Crunch", "rumpfHalten": "Rumpf halten", "curl": "Curl", "trizeps": "Trizeps",
+    "haengen": "Hängen",
+}
+WARMUP_NAMEN = {
+    "warmupArmkreisen": "Warmup: Armkreisen", "warmupBandPullApart": "Warmup: Band Pull-Apart",
+    "warmupSchulterblattLiegestuetz": "Warmup: Schulterblatt-Liegestütz",
+    "warmupGobletSquat": "Warmup: Goblet Squat",
+}
+TEST_NAMEN = {
+    "klimmzug": "Klimmzug", "negativ": "Negativ-Klimmzug", "liegestuetz": "Liegestütz",
+    "gobletSquat": "Goblet Squat", "kneeRaise": "Hanging Knee Raise", "plank": "Plank", "deadHang": "Dead Hang",
+}
+PLAN_MARKIERUNGEN = ("(Nicht im Modus", "(Nur im Modus", "(Nicht ohne Stange)", "(Ohne Stange)")
 TAGE = ["montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag"]
 ALTER_MARKER = "freiere mahlzeit: ohne nachrechnen"
 FREIE_ZEILE = "freiere mahlzeit"
@@ -52,10 +79,10 @@ PFLICHT = {
     "beschwerdeLog": ("datum", "was", "betrifft", "status", "vorbeiAm"),
     "laborLog": ("datum", "wert", "ergebnis", "einheit", "referenz"),
 }
-# Zahlenfelder: wenn gesetzt, endliche Zahl über 0 (kg immer); in essenLog ab 0 (G8)
+# Zahlenfelder: wenn gesetzt, endliche Zahl über 0 (kg immer); in essenLog ab 0
 ZAHLFELDER = ("kg", "tailleCm", "kcal", "proteinG", "minuten")
 AB_NULL = ("kcal", "proteinG")
-# Textfelder (G8): wenn vorhanden, Zeichenkette
+# Textfelder: wenn vorhanden, Zeichenkette
 TEXTFELDER = ("was", "notiz", "aenderung")
 
 
@@ -66,8 +93,8 @@ class Bedienfehler(Exception):
 # ---------------------------------------------------------------- Hilfen
 
 def json_laden(text):
-    """json.loads mit exakten Kommazahlen (H8: Decimal) und allen erwartbaren Fehlern als ValueError
-    (G10: lange Zahlen, Rekursion)."""
+    """json.loads mit exakten Kommazahlen (Decimal) und allen erwartbaren Fehlern als ValueError
+    (lange Zahlen, Rekursion)."""
     try:
         return json.loads(text, parse_float=Decimal)
     except RecursionError:
@@ -75,7 +102,7 @@ def json_laden(text):
 
 
 def json_text(daten):
-    """JSON-Ausgabe; Decimal erscheint mit genau den geschriebenen Stellen, ohne Exponent (H8)."""
+    """JSON-Ausgabe; Decimal erscheint mit genau den geschriebenen Stellen, ohne Exponent."""
     zahlen = []
 
     def ersetzen(wert):
@@ -95,7 +122,7 @@ def json_text(daten):
 
 
 def sichtbar(text):
-    """H7: Text mit mindestens einem Zeichen, das weder Leerraum noch unsichtbar (Kategorie Cf) ist."""
+    """Text mit mindestens einem Zeichen, das weder Leerraum noch unsichtbar (Kategorie Cf) ist."""
     return isinstance(text, str) and any(not (z.isspace() or unicodedata.category(z) == "Cf") for z in text)
 
 
@@ -116,7 +143,7 @@ def lies_json(pfad, name):
 
 
 def lies_profil(ordner):
-    """profile.json oder None, wenn es fehlt. Falsche Typen sind ein Bedienfehler (F7)."""
+    """profile.json oder None, wenn es fehlt. Falsche Typen sind ein Bedienfehler."""
     pfad = ordner / "profile.json"
     if not pfad.is_file():
         return None
@@ -183,7 +210,7 @@ def liste(daten, schluessel):
 
 
 def zaehlbare_ids(eintrag):
-    """H5: verschiedene Übungs-ids, die nichtleerer Text und kein Warmup sind."""
+    """verschiedene Übungs-ids, die nichtleerer Text und kein Warmup sind."""
     ids = set()
     for uebung in liste(eintrag, "uebungen"):
         uid = uebung.get("id") if isinstance(uebung, dict) else None
@@ -193,11 +220,11 @@ def zaehlbare_ids(eintrag):
 
 
 def zaehlt(eintrag):
-    """H5: Test mit mindestens einer, Kurz/Standard/Lang mit mindestens zwei verschiedenen Übungen
+    """Test, Kurz, Standard und Lang zählen mit mindestens zwei verschiedenen Übungen
     (id nichtleerer Text, kein Warmup)."""
     if not isinstance(eintrag, dict) or eintrag.get("laenge") not in GEZAEHLT:
         return False
-    return len(zaehlbare_ids(eintrag)) >= (1 if eintrag.get("laenge") == "Test" else 2)
+    return len(zaehlbare_ids(eintrag)) >= MINDEST_UEBUNGEN
 
 
 def gezaehlte_eintraege(training, ab=None, bis=None):
@@ -217,6 +244,74 @@ def erlaubt_text(erlaubt):
     return ", ".join("null" if e is None else e for e in erlaubt)
 
 
+def bekannte_ids(ordner):
+    """(Übungen, Warmup-Teile, Tests): die ids der Planvorlage und dazu, was PLAN.md im Arbeitsordner nennt.
+
+    Gelesen werden Codewörter in Tabellenspalten mit dem Kopf „id“ (Übungen) oder „Test-ID in …“ (Tests)
+    und in Zeilen, die mit **Warmup-ids** oder **Frühere ids** beginnen."""
+    uebungen, warmup, tests = set(UEBUNG_NAMEN), set(WARMUP_NAMEN), set(TEST_NAMEN)
+    spalten = None
+    for zeile in (lies_plan(ordner)[0] or "").splitlines():
+        zeile = zeile.strip()
+        if not zeile.startswith("|"):
+            spalten = None
+            if zeile.startswith("**Warmup-ids**"):
+                warmup.update(codewoerter(zeile))
+            elif zeile.startswith("**Frühere ids**"):
+                frueher = codewoerter(zeile)
+                uebungen.update(frueher)
+                tests.update(frueher)
+            continue
+        teile = zellen(zeile)
+        if spalten is None:  # Kopfzeile einer Tabelle
+            koepfe = [" ".join(z.replace("*", "").replace("`", "").split()).lower() for z in teile]
+            spalten = [(i, uebungen if k == "id" else tests) for i, k in enumerate(koepfe)
+                       if k == "id" or k.startswith("test-id in ")]
+            continue
+        for i, ziel in spalten:
+            if i < len(teile):
+                ziel.update(codewoerter(teile[i]))
+    return uebungen, warmup, tests
+
+
+def codewoerter(text):
+    return re.findall(r"`([^`\s]+)`", text)
+
+
+def lies_plan(ordner):
+    """(Text oder None, Fehlersatz oder None) von PLAN.md im Arbeitsordner."""
+    pfad = ordner / "PLAN.md"
+    if not pfad.is_file():
+        return None, "PLAN.md fehlt"
+    try:
+        return pfad.read_text(encoding="utf-8-sig"), None
+    except (OSError, UnicodeDecodeError):
+        return None, "PLAN.md ist nicht als UTF-8 lesbar"
+
+
+def plan_reste(text):
+    """Was in PLAN.md noch aus der Vorlage übrig ist."""
+    reste = []
+    if "{{" in text:
+        reste.append("PLAN.md enthält noch Platzhalter ({{…}})")
+    if any(marke in text for marke in PLAN_MARKIERUNGEN):
+        reste.append("PLAN.md enthält noch Markierungen der Vorlage (z. B. „(Nicht ohne Stange)“)")
+    return reste
+
+
+def einrichtung_offen(ordner, daten, profil):
+    """Was zur fertigen Einrichtung fehlt, in Klartext; leere Liste heißt fertig."""
+    offen = [] if profil is not None else ["profile.json fehlt"]
+    text, fehler = lies_plan(ordner)
+    offen.extend([fehler] if fehler else plan_reste(text))
+    if not (ordner / "beschluesse.md").is_file():
+        offen.append("beschluesse.md fehlt")
+    zaehler = daten.get("zaehler")
+    if not isinstance(zaehler, dict) or zaehler.get("planStart") is None:
+        offen.append("Der Plan ist noch nicht bestätigt (zaehler.planStart ist null)")
+    return offen
+
+
 def lies_tracking_fuer_auswertung(ordner):
     daten = lies_json(ordner / "tracking.json", "tracking.json")
     if not isinstance(daten, dict):
@@ -225,12 +320,12 @@ def lies_tracking_fuer_auswertung(ordner):
 
 
 def kein_wiegen(profil):
-    """G2/G3: alles außer genau false zählt als true; ohne Profil gilt der geschützte Modus."""
+    """alles außer genau false zählt als true; ohne Profil gilt der geschützte Modus."""
     return abschnitt(profil, "gesundheit").get("keinWiegen") is not False
 
 
 def freigabe_ab(gesundheit, heute):
-    """G2, H3, H7: Datum, ab dem eine gültige Freigabe wirkt, sonst None.
+    """Datum, ab dem eine gültige Freigabe wirkt, sonst None.
     Gültig: { datum, rahmen, erlaubtDefizit: true }, sichtbarer Rahmen, Datum nicht nach heute
     und nicht vor sperreSeit."""
     freigabe = gesundheit.get("arztFreigabeDefizit")
@@ -247,7 +342,7 @@ def freigabe_ab(gesundheit, heute):
 
 
 def defizit_gesperrt(profil, heute):
-    """G2: gesperrt bei keinWiegen; sonst wenn defizitGesperrt nicht genau false ist
+    """gesperrt bei keinWiegen; sonst wenn defizitGesperrt nicht genau false ist
     und am Stichtag keine gültige Freigabe wirkt."""
     if kein_wiegen(profil):
         return True
@@ -258,7 +353,7 @@ def defizit_gesperrt(profil, heute):
 
 
 def pausen_lesen(daten):
-    """Erhaltungspausen als Liste (von, bis oder None) und ob eine davon defekt ist (H3)."""
+    """Erhaltungspausen als Liste (von, bis oder None) und ob eine davon defekt ist."""
     phase = daten.get("phase") if isinstance(daten, dict) else None
     teil_b = phase.get("B") if isinstance(phase, dict) else None
     roh = teil_b.get("erhaltungspausen") if isinstance(teil_b, dict) else None
@@ -290,7 +385,7 @@ PAUSE_DEFEKT = ("phase.B.erhaltungspausen hat einen ungültigen Eintrag (von, bi
 
 
 class Grenzen:
-    """H3: eine Grenze je Datum für plan-summe, tag-summe und uebersicht.
+    """eine Grenze je Datum für plan-summe, tag-summe und uebersicht.
 
     Art "erhaltung" an Tagen mit Defizitsperre (ab sperreSeit, vor dem Datum einer Freigabe;
     ohne gültiges sperreSeit alle Tage) oder in einer Erhaltungspause; bei einer defekten
@@ -335,24 +430,95 @@ class Grenzen:
         return "untergrenze", self.untergrenze, None
 
 
+def ziel_befund(profil, grenzen, gesperrt=False):
+    """Eine Regel für das Kalorienziel in check, plan-summe, tag-summe und uebersicht: Befund oder None.
+
+    Gegen die Untergrenze des Profils; mit gesperrt=True (nur check, Sperre am Stichtag) gegen die
+    Erhaltung. Eine Erhaltungspause ohne Sperre ändert am Defizitziel im Profil nichts."""
+    roh = abschnitt(profil, "ernaehrung").get("zielKcal")
+    if roh is None:
+        return None
+    ziel = als_dezimal(roh)
+    if ziel is None or ziel <= UNTERGRENZE_MIN:
+        return "ernaehrung.zielKcal muss eine Zahl über 1.200 sein. Ziel in profile.json klären."
+    if gesperrt:
+        if grenzen.erhaltung is None or ziel < grenzen.erhaltung:
+            return ("ernaehrung.zielKcal liegt unter der Erhaltung (oder sie fehlt), obwohl das Defizit gesperrt "
+                    "ist. zielKcal und tempoKgProWoche auf null setzen, bis Erhaltung geplant wird.")
+        return None
+    if grenzen.profil_untergrenze is None:
+        return ("ernaehrung.zielKcal steht ohne gültige ernaehrung.untergrenzeKcal da. Zuerst die Untergrenze "
+                "festlegen.")
+    if ziel < grenzen.profil_untergrenze:
+        return "ernaehrung.zielKcal liegt unter ernaehrung.untergrenzeKcal. Ziel oder Untergrenze klären."
+    return None
+
+
+def beschwerde_offen(eintrag, heute):
+    """Offen ist alles, was nicht sicher vorbei ist: vorbei heißt status "vorbei" mit gültigem vorbeiAm bis
+    zum Stichtag, nicht vor datum. Nur ein gültiges datum nach dem Stichtag nimmt einen Eintrag aus."""
+    if not isinstance(eintrag, dict):
+        return True
+    datum, vorbei = als_datum(eintrag.get("datum")), als_datum(eintrag.get("vorbeiAm"))
+    if datum is not None and datum > heute:
+        return False
+    return not (eintrag.get("status") == "vorbei" and vorbei is not None and vorbei <= heute
+                and (datum is None or vorbei >= datum))
+
+
+def offene_beschwerden(daten, heute):
+    """Offene Beschwerden zum Stichtag, für lage und uebersicht."""
+    return [b for b in liste(daten, "beschwerdeLog") if beschwerde_offen(b, heute)]
+
+
+def betroffene(eintrag, bekannt):
+    """Menge der ids, die wegen einer Beschwerde ausfallen; leer bei ["keine"]; None heißt: nicht geklärt
+    (leer, keine Liste, unbekannte id, „keine“ neben anderen)."""
+    ids = eintrag.get("betrifft") if isinstance(eintrag, dict) else None
+    if ids == [KEINE_UEBUNG]:
+        return set()
+    if not isinstance(ids, list) or not ids or any(not isinstance(x, str) or x not in bekannt for x in ids):
+        return None
+    return set(ids)
+
+
 # ---------------------------------------------------------------- check
 
-def vorlage_vergleich(vorlage, daten, pfad=""):
-    """Pflichtschlüssel und Grundtypen (Objekt, Liste) aus der Vorlage."""
+def vorlage_vergleich(vorlage, daten, datei, pfad="", null_erlaubt=False):
+    """Pflichtschlüssel und Grundtypen (Objekt, Liste) aus der Vorlage; null_erlaubt: null statt Liste gilt."""
     befunde = []
     for schluessel, wert in vorlage.items():
         name = f"{pfad}.{schluessel}" if pfad else schluessel
         if schluessel not in daten:
-            befunde.append(f"Schlüssel fehlt: {name}. Aus vorlagen/tracking.json übernehmen.")
+            befunde.append(f"Schlüssel fehlt: {name}. Aus vorlagen/{datei} übernehmen.")
             continue
         if isinstance(wert, dict):
             if not isinstance(daten[schluessel], dict):
-                befunde.append(f"{name} ist kein Objekt. Form aus vorlagen/tracking.json übernehmen.")
+                befunde.append(f"{name} ist kein Objekt. Form aus vorlagen/{datei} übernehmen.")
             elif wert:
-                befunde.extend(vorlage_vergleich(wert, daten[schluessel], name))
+                befunde.extend(vorlage_vergleich(wert, daten[schluessel], datei, name, null_erlaubt))
         elif isinstance(wert, list) and not isinstance(daten[schluessel], list):
-            befunde.append(f"{name} ist keine Liste. Form aus vorlagen/tracking.json übernehmen.")
+            if not (null_erlaubt and daten[schluessel] is None):
+                befunde.append(f"{name} ist keine Liste. Form aus vorlagen/{datei} übernehmen.")
+        elif schluessel == "schemaVersion" and daten[schluessel] != wert:
+            befunde.append(f"{name} in {datei} gleicht nicht der Vorlage. Aus vorlagen/{datei} übernehmen.")
     return befunde
+
+
+def pruefe_datum(befunde, name, roh, heute, null_erlaubt=True):
+    """Eine Regel für alle Daten, die nicht nach dem Stichtag liegen dürfen. Gibt das gültige Datum zurück."""
+    if roh is None and null_erlaubt:
+        return None
+    datum = als_datum(roh)
+    if datum is None:
+        befunde.append(f"{name} ist {'weder null noch ein' if null_erlaubt else 'kein'} gültiges Datum JJJJ-MM-TT.")
+    elif datum > heute:
+        befunde.append(f"{name} liegt in der Zukunft. Datum korrigieren.")
+    return datum
+
+
+UNBEKANNTE_ID = ("ist nicht bekannt. Schreibweise mit PLAN.md vergleichen; eine neue Übung dort in den "
+                 "Übungspool aufnehmen, eine frühere in die Zeile „**Frühere ids**“.")
 
 
 def pruefe_basis(befunde, ort, laenge, basis):
@@ -366,7 +532,7 @@ def pruefe_basis(befunde, ort, laenge, basis):
         befunde.append(f"{ort}: basis muss bei Kurz, Standard und Lang A oder B sein.")
 
 
-def pruefe_uebungsliste(befunde, ort, uebungen, textfelder):
+def pruefe_uebungsliste(befunde, ort, uebungen, textfelder, bekannt):
     for i, uebung in enumerate(uebungen):
         if not isinstance(uebung, dict):
             befunde.append(f"{ort}.uebungen[{i}]: kein Objekt.")
@@ -376,11 +542,92 @@ def pruefe_uebungsliste(befunde, ort, uebungen, textfelder):
                 befunde.append(f"{ort}.uebungen[{i}]: Pflichtfeld {feld} fehlt.")
             elif feld == "id" and not sichtbar(uebung[feld]):
                 befunde.append(f"{ort}.uebungen[{i}]: id muss nichtleerer Text sein.")
+            elif feld == "id" and uebung[feld] not in bekannt:
+                befunde.append(f"{ort}.uebungen[{i}]: id {UNBEKANNTE_ID}")
             elif feld != "id" and not isinstance(uebung[feld], str):
                 befunde.append(f"{ort}.uebungen[{i}]: {feld} muss Text sein.")
 
 
-def pruefe_eintrag(befunde, log, ort, eintrag):
+def ids_fuer(laenge, ids):
+    """Erlaubte ids einer Einheit; der Einstiegstest darf auch Test-ids nennen."""
+    uebungen, warmup, tests = ids
+    return uebungen | warmup | (tests if laenge == "Test" else set())
+
+
+def pruefe_staerke(befunde, ort, wert):
+    if wert is not None and not (endlich(wert) and 0 <= wert <= 10):
+        befunde.append(f"{ort}: staerke muss eine Zahl von 0 bis 10 oder null sein.")
+
+
+def pruefe_beschwerde(befunde, ort, eintrag, heute, ids):
+    """beschwerdeLog: betroffene Übungen, Entwarnung und die freiwilligen Felder zum Verlauf."""
+    datum = als_datum(eintrag.get("datum"))
+    if "status" in eintrag and eintrag["status"] not in STATUS:
+        befunde.append(f"{ort}: status hat keinen erlaubten Wert. Erlaubt: {erlaubt_text(STATUS)}.")
+    if "betrifft" in eintrag:
+        betrifft = eintrag["betrifft"]
+        bekannt = ids[0] | ids[1]
+        if not isinstance(betrifft, list):
+            befunde.append(f"{ort}: betrifft ist keine Liste.")
+        elif not betrifft:
+            if beschwerde_offen(eintrag, heute):
+                befunde.append(f"{ort}: betrifft ist leer. Klären, welche Übungen bis zur Entwarnung ausfallen; "
+                               "fällt keine aus, [\"keine\"] eintragen.")
+        elif KEINE_UEBUNG in betrifft and len(betrifft) > 1:
+            befunde.append(f"{ort}: betrifft nennt „keine“ neben anderen ids. „keine“ steht nur allein.")
+        elif betroffene(eintrag, bekannt) is None:
+            for i, uid in enumerate(betrifft):
+                if not isinstance(uid, str) or uid not in bekannt:
+                    befunde.append(f"{ort}: betrifft[{i}] {UNBEKANNTE_ID}")
+    vorbei = pruefe_datum(befunde, f"{ort}: vorbeiAm", eintrag.get("vorbeiAm"), heute)
+    if vorbei is not None and datum is not None and vorbei < datum:
+        befunde.append(f"{ort}: vorbeiAm liegt vor datum.")
+    if "art" in eintrag and eintrag["art"] not in BESCHWERDE_ARTEN:
+        befunde.append(f"{ort}: art hat keinen erlaubten Wert. Erlaubt: {erlaubt_text(BESCHWERDE_ARTEN)}.")
+    pruefe_staerke(befunde, ort, eintrag.get("staerke"))
+    if eintrag.get("ausloeser") is not None and not isinstance(eintrag["ausloeser"], str):
+        befunde.append(f"{ort}: ausloeser muss Text oder null sein.")
+    if eintrag.get("nachfragenAm") is not None and als_datum(eintrag["nachfragenAm"]) is None:
+        befunde.append(f"{ort}: nachfragenAm ist weder null noch ein gültiges Datum.")
+    pruefe_verlauf(befunde, ort, eintrag, datum, heute)
+    vermutung = eintrag.get("vermutung")
+    if vermutung is not None and not (isinstance(vermutung, dict)
+                                      and all(sichtbar(vermutung.get(k)) for k in ("text", "dafuer", "unklar"))):
+        befunde.append(f"{ort}: vermutung braucht text, dafuer und unklar, alle drei als nichtleeren Text; "
+                       "ohne Vermutung null.")
+
+
+def pruefe_verlauf(befunde, ort, eintrag, beginn, heute):
+    if "verlauf" not in eintrag:
+        return
+    if not isinstance(eintrag["verlauf"], list):
+        befunde.append(f"{ort}: verlauf ist keine Liste.")
+        return
+    vorher = beginn
+    for i, punkt in enumerate(eintrag["verlauf"]):
+        stelle = f"{ort}.verlauf[{i}]"
+        if not isinstance(punkt, dict):
+            befunde.append(f"{stelle}: kein Objekt.")
+            continue
+        for feld in ("datum", "staerke", "notiz", "geholfen", "verschlimmert"):
+            if feld not in punkt:
+                befunde.append(f"{stelle}: Pflichtfeld {feld} fehlt.")
+        datum = pruefe_datum(befunde, f"{stelle}: datum", punkt.get("datum"), heute, null_erlaubt=False) \
+            if "datum" in punkt else None
+        if datum is not None:
+            if vorher is not None and datum < vorher:
+                befunde.append(f"{stelle}: datum liegt vor dem Beginn der Beschwerde oder vor dem Verlaufseintrag "
+                               "davor.")
+            vorher = datum
+        pruefe_staerke(befunde, stelle, punkt.get("staerke"))
+        if "notiz" in punkt and not isinstance(punkt["notiz"], str):
+            befunde.append(f"{stelle}: notiz muss Text sein.")
+        for feld in ("geholfen", "verschlimmert"):
+            if punkt.get(feld) is not None and not isinstance(punkt[feld], str):
+                befunde.append(f"{stelle}: {feld} muss Text oder null sein.")
+
+
+def pruefe_eintrag(befunde, log, ort, eintrag, heute, ids):
     for feld in PFLICHT.get(log, ("datum",)):
         if feld not in eintrag:
             befunde.append(f"{ort}: Pflichtfeld {feld} fehlt.")
@@ -394,39 +641,29 @@ def pruefe_eintrag(befunde, log, ort, eintrag):
         if wert is None and feld != "kg":
             continue
         if log == "essenLog" and feld in AB_NULL:
-            # 0 ist ein gültiger Wert (Wasser, Saft); unbekannt bleibt null (G8).
+            # 0 ist ein gültiger Wert (Wasser, Saft); unbekannt bleibt null.
             if not endlich(wert) or wert < 0:
                 befunde.append(f"{ort}: {feld} muss eine Zahl ab 0 sein (keine Zeichenkette, kein NaN).")
         elif not endlich(wert) or wert <= 0:
             befunde.append(f"{ort}: {feld} muss eine Zahl über 0 sein (keine Zeichenkette, kein NaN).")
+    if log in ("gewichtLog", "trainingLog") and "bestaetigt" in eintrag and eintrag["bestaetigt"] is not True:
+        befunde.append(f"{ort}: bestaetigt darf nur true sein, und nur nach Rückfrage. Sonst das Feld weglassen.")
     if log == "trainingLog":
         pruefe_basis(befunde, ort, eintrag.get("laenge"), eintrag.get("basis"))
         if "uebungen" in eintrag:
             if not isinstance(eintrag["uebungen"], list):
                 befunde.append(f"{ort}: uebungen ist keine Liste.")
             else:
-                pruefe_uebungsliste(befunde, ort, eintrag["uebungen"], ("stufe", "ergebnis"))
-                laenge = eintrag.get("laenge")
-                if laenge in GEZAEHLT and not zaehlt(eintrag):
-                    if laenge == "Test":
-                        befunde.append(f"{ort}: Test braucht mindestens eine Übung (id nichtleerer Text, "
-                                       "kein Warmup).")
-                    else:
-                        befunde.append(f"{ort}: gezählte Einheit braucht mindestens zwei verschiedene Übungen "
-                                       "(id nichtleerer Text, kein Warmup); sonst als Mini loggen.")
+                pruefe_uebungsliste(befunde, ort, eintrag["uebungen"], ("stufe", "ergebnis"),
+                                    ids_fuer(eintrag.get("laenge"), ids))
+                if eintrag.get("laenge") in GEZAEHLT and not zaehlt(eintrag):
+                    befunde.append(f"{ort}: gezählte Einheit braucht mindestens zwei verschiedene Übungen "
+                                   "(id nichtleerer Text, kein Warmup); sonst als Mini loggen.")
     elif log == "essenLog":
         if "art" in eintrag and eintrag["art"] not in ARTEN:
             befunde.append(f"{ort}: art hat keinen erlaubten Wert. Erlaubt: {erlaubt_text(ARTEN)}.")
     elif log == "beschwerdeLog":
-        if "status" in eintrag and eintrag["status"] not in STATUS:
-            befunde.append(f"{ort}: status hat keinen erlaubten Wert. Erlaubt: {erlaubt_text(STATUS)}.")
-        if "betrifft" in eintrag and not isinstance(eintrag["betrifft"], list):
-            befunde.append(f"{ort}: betrifft ist keine Liste.")
-        vorbei = eintrag.get("vorbeiAm")
-        if vorbei is not None and als_datum(vorbei) is None:
-            befunde.append(f"{ort}: vorbeiAm ist weder null noch ein gültiges Datum.")
-        elif vorbei is not None and als_datum(eintrag.get("datum")) and als_datum(vorbei) < als_datum(eintrag["datum"]):
-            befunde.append(f"{ort}: vorbeiAm liegt vor datum.")
+        pruefe_beschwerde(befunde, ort, eintrag, heute, ids)
     elif log == "laborLog":
         for feld, null_erlaubt in (("wert", False), ("einheit", True), ("referenz", True)):
             if feld in eintrag and not (isinstance(eintrag[feld], str) or (null_erlaubt and eintrag[feld] is None)):
@@ -436,7 +673,7 @@ def pruefe_eintrag(befunde, log, ort, eintrag):
             befunde.append(f"{ort}: ergebnis muss Text oder Zahl sein.")
 
 
-def pruefe_logs(befunde, daten, logs):
+def pruefe_logs(befunde, daten, logs, heute, ids):
     for log in logs:
         vorher = None
         gesehen = set()
@@ -452,15 +689,192 @@ def pruefe_logs(befunde, daten, logs):
                 if vorher is not None and datum < vorher:
                     befunde.append(f"{ort}: nicht chronologisch. {log} nach datum sortieren.")
                 vorher = datum
+                if datum > heute:
+                    befunde.append(f"{ort}: datum liegt in der Zukunft. Datum korrigieren.")
+                if log == "trainingLog" and zaehlt(eintrag):
+                    if datum in gesehen and eintrag.get("bestaetigt") is not True:
+                        befunde.append(f"{ort}: zweite gezählte Einheit an diesem Datum. Rückfrage: waren es wirklich "
+                                       "zwei? Doppelten Eintrag streichen oder bestaetigt: true setzen.")
+                    gesehen.add(datum)
                 if log == "gewichtLog":
                     if datum in gesehen:
                         befunde.append(f"{ort}: zweiter Eintrag für dieses Datum. Je Datum ein Wert; "
                                        "eine Korrektur ersetzt den ersten Eintrag.")
                     gesehen.add(datum)
-            pruefe_eintrag(befunde, log, ort, eintrag)
+            pruefe_eintrag(befunde, log, ort, eintrag, heute, ids)
 
 
-def pruefe_offene_ansage(befunde, ansage):
+def pruefe_gewichte(befunde, daten, profil):
+    """Auffällige Gewichte; im Modus ohne Wiegen nicht, denn die Rückfrage wäre eine Frage nach dem Gewicht."""
+    if kein_wiegen(profil):
+        return
+    for index, datum in sorted(gewichte(profil, liste(daten, "gewichtLog"), DATUM_MAX)[1].items()):
+        befunde.append(f"gewichtLog[{index}] ({datum}): Rückfrage: stimmt der Wert? Tippfehler korrigieren oder "
+                       "bestaetigt: true setzen; auch der Wert davor kann falsch sein.")
+
+
+def pruefe_bestwerte(befunde, bestwerte, heute, ids):
+    if not isinstance(bestwerte, dict):
+        return
+    if bestwerte.get("stand") is not None and not isinstance(bestwerte["stand"], str):
+        befunde.append("bestwerte.stand muss Text oder null sein.")
+    werte = bestwerte.get("werte")
+    bekannt = ids[0] | ids[2]
+    for i, (tid, wert) in enumerate(werte.items() if isinstance(werte, dict) else ()):
+        ort = f"bestwerte.werte.{tid}" if tid in bekannt else f"bestwerte.werte[{i}]"
+        if tid not in bekannt:
+            befunde.append(f"{ort}: id {UNBEKANNTE_ID}")
+        if not isinstance(wert, dict):
+            befunde.append(f"{ort}: kein Objekt.")
+            continue
+        if not endlich(wert.get("wert")) or wert["wert"] < 0:
+            befunde.append(f"{ort}: wert muss eine Zahl ab 0 sein.")
+        if wert.get("einheit") not in BESTWERT_EINHEITEN:
+            befunde.append(f"{ort}: einheit hat keinen erlaubten Wert. Erlaubt: {erlaubt_text(BESTWERT_EINHEITEN)}.")
+        pruefe_datum(befunde, f"{ort}: datum", wert.get("datum"), heute, null_erlaubt=False)
+
+
+def pruefe_meilensteine(befunde, meilensteine, heute):
+    gesehen = set()
+    for i, ms in enumerate(meilensteine):
+        ort = f"meilensteine[{i}]"
+        if not isinstance(ms, dict):
+            befunde.append(f"{ort}: kein Objekt.")
+            continue
+        for feld in ("id", "ziel"):
+            if not sichtbar(ms.get(feld)):
+                befunde.append(f"{ort}: {feld} muss nichtleerer Text sein.")
+        if sichtbar(ms.get("id")):
+            if ms["id"] in gesehen:
+                befunde.append(f"{ort}: diese id gibt es schon. Jeder Meilenstein steht einmal da.")
+            gesehen.add(ms["id"])
+        if "erreichtAm" not in ms:
+            befunde.append(f"{ort}: Pflichtfeld erreichtAm fehlt.")
+        pruefe_datum(befunde, f"{ort}: erreichtAm", ms.get("erreichtAm"), heute)
+
+
+def ganze_zahl(von, bis):
+    return lambda w: isinstance(w, int) and not isinstance(w, bool) and von <= w <= bis
+
+
+def zahl_von(von, bis):
+    return lambda w: endlich(w) and von <= w <= bis
+
+
+def zahl_ueber(grenze, bis=None):
+    return lambda w: endlich(w) and w > grenze and (bis is None or w <= bis)
+
+
+def ist_text(wert):
+    return isinstance(wert, str)
+
+
+def liste_aus(pruefer):
+    return lambda w: isinstance(w, list) and all(pruefer(x) for x in w)
+
+
+UEBER_1200 = (zahl_ueber(UNTERGRENZE_MIN), "eine Zahl über 1.200")
+TEXTLISTE = (liste_aus(lambda x: isinstance(x, (str, dict))), "eine Liste aus Texten oder Objekten")
+JA_NEIN = (lambda w: isinstance(w, bool), "true oder false")
+TEXT = (ist_text, "Text")
+# Was in profile.json stehen darf: Pfad, Prüfung, Beschreibung. null heißt überall „offen“ und ist erlaubt.
+PROFIL_FELDER = {
+    "person.name": TEXT, "person.alter": (ganze_zahl(1, 120), "eine ganze Zahl von 1 bis 120"),
+    "person.groesseCm": (zahl_von(100, 250), "eine Zahl von 100 bis 250"), "person.geschlecht": TEXT,
+    "person.startgewichtKg": (zahl_von(KG_MIN, KG_MAX), "eine Zahl von 30 bis 300"),
+    "gesundheit.hinweise": TEXTLISTE, "gesundheit.defizitGesperrt": JA_NEIN, "gesundheit.keinWiegen": JA_NEIN,
+    "gesundheit.sperrgrund": TEXT, "gesundheit.arztFreigabe": TEXT,
+    "ziel.hauptziel": TEXT, "ziel.warum": TEXT, "ziel.nebenziele": TEXTLISTE, "ziel.tempo": TEXT,
+    "alltag.zeitProEinheitMin": (liste_aus(zahl_ueber(0)), "eine Liste aus Zahlen über 0"),
+    "alltag.mindestEinheitenProWoche": (ganze_zahl(1, 14), "eine ganze Zahl von 1 bis 14"),
+    "alltag.wasDazwischenkommt": TEXTLISTE, "alltag.schlafUndEssenszeiten": TEXT, "alltag.bewegungImAlltag": TEXT,
+    "geraete.vorhanden": TEXTLISTE, "geraete.wunschliste": TEXTLISTE,
+    "training.erfahrung": TEXT, "training.ausDemLetztenVersuchGelernt": TEXT, "training.laeuftVonSelbst": TEXTLISTE,
+    "ernaehrung.logModus": (lambda w: w in ("schlank", "voll"), "schlank oder voll"),
+    "ernaehrung.kriterien": TEXTLISTE, "ernaehrung.essensfenster": TEXT, "ernaehrung.magIch": TEXTLISTE,
+    "ernaehrung.magIchNicht": TEXTLISTE, "ernaehrung.unvertraeglich": TEXTLISTE, "ernaehrung.zubereitung": TEXTLISTE,
+    "ernaehrung.untergrenzeKcal": UEBER_1200, "ernaehrung.erhaltungKcalSchaetzung": UEBER_1200,
+    "ernaehrung.zielKcal": UEBER_1200, "ernaehrung.proteinG": (zahl_ueber(0, 400), "eine Zahl über 0 bis 400"),
+    "ernaehrung.freiereMahlzeitProWoche": (ganze_zahl(0, 7), "eine ganze Zahl von 0 bis 7"),
+    "einkauf.plz": TEXT, "einkauf.maerkte": TEXTLISTE,
+    "einkauf.filialen": (liste_aus(lambda x: isinstance(x, dict)), "eine Liste aus Objekten"),
+    "einkauf.kundenkarten": TEXTLISTE, "einkauf.rhythmus": TEXT,
+    "einkauf.budgetProWocheEur": (zahl_ueber(0), "eine Zahl über 0"),
+    "supplements.stand": TEXT, "supplements.nimmt": TEXTLISTE,
+    "geschichte.planVersionen": (liste_aus(ist_text), "eine Liste aus Texten"),
+}
+
+
+def pruefe_profil(befunde, vorlage, profil, daten, heute):
+    """profile.json gegen Vorlage, Tabelle und Zusammenhänge. Befunde nennen Schlüssel, nie Werte."""
+    befunde.extend(vorlage_vergleich(vorlage, profil, "profile.json", null_erlaubt=True))
+    for pfad, (erlaubt, beschreibung) in PROFIL_FELDER.items():
+        teil, feld = pfad.split(".")
+        wert = abschnitt(profil, teil).get(feld)
+        if wert is None or (isinstance(vorlage[teil][feld], list) and not isinstance(wert, list)):
+            continue  # offen, oder schon als „keine Liste“ gemeldet
+        if not erlaubt(wert):
+            befunde.append(f"{pfad} in profile.json muss {beschreibung} sein (null, wenn offen).")
+    person, gesundheit, ernaehrung = (abschnitt(profil, n) for n in ("person", "gesundheit", "ernaehrung"))
+    pruefe_datum(befunde, "lastUpdated in profile.json", profil.get("lastUpdated"), heute)
+    pruefe_datum(befunde, "person.startdatum in profile.json", person.get("startdatum"), heute)
+
+    tempo = ernaehrung.get("tempoKgProWoche")
+    if tempo is not None:
+        start = als_dezimal(person.get("startgewichtKg"))
+        if not endlich(tempo) or tempo <= 0:
+            befunde.append("ernaehrung.tempoKgProWoche in profile.json muss eine Zahl über 0 sein (null, wenn offen).")
+        elif start is None or not KG_MIN <= start <= KG_MAX:
+            befunde.append("ernaehrung.tempoKgProWoche lässt sich ohne gültiges person.startgewichtKg nicht prüfen. "
+                           "Startgewicht eintragen oder das Tempo auf null setzen.")
+        elif als_dezimal(tempo) * 100 > start:
+            befunde.append("ernaehrung.tempoKgProWoche liegt über 1 % des Startgewichts. Langsameres Tempo "
+                           "vereinbaren.")
+
+    befunde.extend(profil_befunde(profil, heute))
+    if gesundheit.get("arztFreigabeDefizit") is not None and freigabe_ab(gesundheit, heute) is None:
+        befunde.append("gesundheit.arztFreigabeDefizit ist keine gültige Freigabe: nötig sind datum (nicht in der "
+                       "Zukunft, nicht vor sperreSeit), rahmen als Text und erlaubtDefizit genau true. Sonst null.")
+    ohne, gesperrt, seit = (gesundheit.get(k) for k in ("keinWiegen", "defizitGesperrt", "sperreSeit"))
+    if ohne is True and gesperrt is not True:
+        befunde.append("gesundheit.keinWiegen ist true, dann muss auch gesundheit.defizitGesperrt true sein.")
+    if gesperrt is True and seit is None:
+        befunde.append("gesundheit.defizitGesperrt ist true, dann braucht gesundheit.sperreSeit ein Datum.")
+    if gesperrt is False and seit is not None:
+        befunde.append("gesundheit.defizitGesperrt ist false, dann muss gesundheit.sperreSeit null sein.")
+    zaehler = daten.get("zaehler")
+    if isinstance(zaehler, dict) and zaehler.get("planStart") is not None:
+        for feld in ("keinWiegen", "defizitGesperrt"):
+            if gesundheit.get(feld) is None:
+                befunde.append(f"gesundheit.{feld} ist noch offen, obwohl der Plan läuft. Mit dem Menschen klären.")
+    if not kein_wiegen(profil) and UEBER_1200[0](ernaehrung.get("zielKcal")):
+        grenzen = Grenzen(profil, daten, heute)
+        befund = ziel_befund(profil, grenzen, gesperrt=grenzen.grund(heute) == "sperre")
+        if befund:
+            befunde.append(befund)
+
+
+def pruefe_plan_zustand(befunde, ordner, daten):
+    """Reste der Vorlage in einem laufenden Plan und Essenspläne vor dem Beginn von Phase B."""
+    zaehler, phase = daten.get("zaehler"), daten.get("phase")
+    if isinstance(zaehler, dict) and zaehler.get("planStart") is not None:
+        text, fehler = lies_plan(ordner)
+        if text is not None:
+            befunde.extend(f"{rest}, obwohl der Plan läuft. PLAN.md fertig ausfüllen." for rest in plan_reste(text))
+        elif fehler != "PLAN.md fehlt":
+            befunde.append(f"{fehler}. Datei als UTF-8 speichern.")
+    teil_b = phase.get("B") if isinstance(phase, dict) else None
+    start = als_datum(teil_b.get("start")) if isinstance(teil_b, dict) else None
+    if start is None:
+        return
+    for pfad in sorted((ordner / "essensplan").glob("*.md")):
+        woche = plan_woche(pfad)
+        if woche is not None and woche[1] < start:
+            befunde.append(f"essensplan/{pfad.name} liegt ganz vor phase.B.start. phase.B.start ist der erste Tag des "
+                           "ersten Essensplans mit Zahlen und bleibt danach unverändert.")
+
+
+def pruefe_offene_ansage(befunde, ansage, ids):
     if ansage is None:
         return
     if not isinstance(ansage, dict):
@@ -480,7 +894,8 @@ def pruefe_offene_ansage(befunde, ansage):
         elif not uebungen:
             befunde.append("offeneAnsage: uebungen ist leer. Eine Ansage nennt mindestens eine Übung.")
         else:
-            pruefe_uebungsliste(befunde, "offeneAnsage", uebungen, ("stufe", "soll"))
+            pruefe_uebungsliste(befunde, "offeneAnsage", uebungen, ("stufe", "soll"),
+                                ids_fuer(ansage.get("laenge"), ids))
 
 
 def pruefe_phase(befunde, phase):
@@ -494,6 +909,7 @@ def pruefe_phase(befunde, phase):
             befunde.append(f"phase.{name}.start ist weder null noch ein gültiges Datum.")
     teil_b = phase.get("B")
     pausen = teil_b.get("erhaltungspausen") if isinstance(teil_b, dict) else None
+    gueltig, offen = [], []
     for index, pause in enumerate(pausen if isinstance(pausen, list) else []):
         ort = f"phase.B.erhaltungspausen[{index}]"
         if not isinstance(pause, dict):
@@ -508,33 +924,50 @@ def pruefe_phase(befunde, phase):
             befunde.append(f"{ort}: bis ist weder null noch ein gültiges JJJJ-MM-TT.")
         if von is not None and bis is not None and bis < von:
             befunde.append(f"{ort} ({von}): bis liegt vor von.")
+        if von is not None:
+            gueltig.append(von)
+            if bis_roh is None:
+                offen.append((index, von))
+    if len(offen) > 1:
+        befunde.append(f"phase.B.erhaltungspausen: {len(offen)} Pausen sind offen (bis: null). Nur die letzte darf "
+                       "offen sein; bei den anderen bis eintragen.")
+    elif offen and offen[0][1] < max(gueltig):
+        befunde.append(f"phase.B.erhaltungspausen[{offen[0][0]}] ({offen[0][1]}): offene Pause (bis: null), obwohl "
+                       "eine spätere folgt. bis eintragen.")
 
 
-def pruefe_zaehler(befunde, zaehler, training):
+def pruefe_zaehler(befunde, zaehler, training, heute):
     if not isinstance(zaehler, dict):
         return
     for feld in ("planStart", "einstiegstest"):
-        if zaehler.get(feld) is not None and als_datum(zaehler.get(feld)) is None:
-            befunde.append(f"zaehler.{feld} ist weder null noch ein gültiges Datum.")
+        pruefe_datum(befunde, f"zaehler.{feld}", zaehler.get(feld), heute)
+    start = als_datum(zaehler.get("planStart"))
+    for index, eintrag in enumerate(training):
+        if start is not None and zaehlt(eintrag):
+            datum = als_datum(eintrag.get("datum"))
+            if datum is not None and datum < start:
+                befunde.append(f"trainingLog[{index}] ({datum}): gezählte Einheit vor zaehler.planStart. planStart ist "
+                               "der Tag der ersten Bestätigung und wird bei einem Umbau nicht neu gesetzt.")
     if "gezaehlteEinheiten" not in zaehler:
         return
     stand = zaehler["gezaehlteEinheiten"]
     if isinstance(stand, bool) or not isinstance(stand, int):
         befunde.append("zaehler.gezaehlteEinheiten ist keine ganze Zahl.")
         return
-    soll = len(gezaehlte_eintraege(training, ab=als_datum(zaehler.get("planStart"))))
+    soll = len(gezaehlte_eintraege(training, ab=start))
     if stand != soll:
         befunde.append(
             f"zaehler.gezaehlteEinheiten stimmt nicht mit trainingLog überein: laut Log {soll}. Zähler korrigieren."
         )
 
 
-def befehl_check(ordner):
+def befehl_check(ordner, heute_text):
+    heute = datum_argument(heute_text, "--heute")
     vorlage = lies_json(VORLAGEN / "tracking.json", "vorlagen/tracking.json")
     pfad = ordner / "tracking.json"
     if not pfad.is_file():
         raise Bedienfehler(f"tracking.json fehlt in {ordner}. Vorlage aus vorlagen/ kopieren oder --ordner angeben.")
-    lies_profil(ordner)
+    profil = lies_profil(ordner)
     try:
         daten = json_laden(pfad.read_text(encoding="utf-8-sig"))
     except UnicodeDecodeError:
@@ -547,37 +980,47 @@ def befehl_check(ordner):
         print("tracking.json ist kein JSON-Objekt. Aus vorlagen/tracking.json neu aufbauen.")
         return 1
 
-    befunde = vorlage_vergleich(vorlage, daten)
+    ids = bekannte_ids(ordner)
+    befunde = vorlage_vergleich(vorlage, daten, "tracking.json")
     logs = [k for k, v in daten.items() if k.endswith("Log") and isinstance(v, list)]
-    pruefe_logs(befunde, daten, logs)
+    pruefe_logs(befunde, daten, logs, heute, ids)
+    pruefe_gewichte(befunde, daten, profil)
     letzte = daten.get("lastUpdated")
-    if letzte is not None and als_datum(letzte) is None:
-        befunde.append("lastUpdated ist weder null noch ein gültiges Datum JJJJ-MM-TT.")
-    elif any(daten[log] for log in logs) and letzte is None:
+    pruefe_datum(befunde, "lastUpdated", letzte, heute)
+    if letzte is None and any(daten[log] for log in logs):
         befunde.append("lastUpdated ist nicht gesetzt, obwohl Logs Einträge haben.")
     if "naechsteBasis" in daten and daten["naechsteBasis"] not in PHASEN:
         befunde.append(f"naechsteBasis hat keinen erlaubten Wert. Erlaubt: {erlaubt_text(PHASEN)}.")
     uebungen = daten.get("uebungen")
     if isinstance(uebungen, dict):
-        for uid, uebung in uebungen.items():
+        for i, (uid, uebung) in enumerate(uebungen.items()):
+            bekannt = uid in ids[0] | ids[1]
+            ort = f"uebungen.{uid}" if bekannt else f"uebungen[{i}]"
+            if not bekannt:
+                befunde.append(f"{ort}: id {UNBEKANNTE_ID}")
             if not isinstance(uebung, dict):
-                befunde.append(f"uebungen.{uid}: kein Objekt.")
+                befunde.append(f"{ort}: kein Objekt.")
                 continue
             if uebung.get("bewertung") not in BEWERTUNGEN:
-                befunde.append(f"uebungen.{uid}: bewertung hat keinen erlaubten Wert. "
-                               f"Erlaubt: {erlaubt_text(BEWERTUNGEN)}.")
+                befunde.append(f"{ort}: bewertung hat keinen erlaubten Wert. Erlaubt: {erlaubt_text(BEWERTUNGEN)}.")
             if "stufe" in uebung and not isinstance(uebung["stufe"], str):
-                befunde.append(f"uebungen.{uid}: stufe muss Text sein.")
+                befunde.append(f"{ort}: stufe muss Text sein.")
             for feld in ("letztesErgebnis", "naechsterSchritt", "notiz", "bereich"):
                 if uebung.get(feld) is not None and not isinstance(uebung[feld], str):
-                    befunde.append(f"uebungen.{uid}: {feld} muss Text oder null sein.")
-            if uebung.get("letztesDatum") is not None and als_datum(uebung["letztesDatum"]) is None:
-                befunde.append(f"uebungen.{uid}: letztesDatum ist weder null noch ein gültiges Datum.")
+                    befunde.append(f"{ort}: {feld} muss Text oder null sein.")
+            pruefe_datum(befunde, f"{ort}: letztesDatum", uebung.get("letztesDatum"), heute)
     if "notiz" in daten and not isinstance(daten["notiz"], str):
         befunde.append("notiz muss Text sein.")
-    pruefe_offene_ansage(befunde, daten.get("offeneAnsage"))
+    pruefe_bestwerte(befunde, daten.get("bestwerte"), heute, ids)
+    pruefe_meilensteine(befunde, liste(daten, "meilensteine"), heute)
+    pruefe_offene_ansage(befunde, daten.get("offeneAnsage"), ids)
     pruefe_phase(befunde, daten.get("phase"))
-    pruefe_zaehler(befunde, daten.get("zaehler"), liste(daten, "trainingLog"))
+    pruefe_zaehler(befunde, daten.get("zaehler"), liste(daten, "trainingLog"), heute)
+    pruefe_plan_zustand(befunde, ordner, daten)
+    if profil is None:
+        print("Hinweis: profile.json fehlt; geprüft wurde nur tracking.json.")
+    else:
+        pruefe_profil(befunde, lies_json(VORLAGEN / "profile.json", "vorlagen/profile.json"), profil, daten, heute)
 
     if befunde:
         for befund in befunde:
@@ -585,23 +1028,46 @@ def befehl_check(ordner):
         return 1
     anzahl = ", ".join(f"{log} {len(daten[log])}" for log in logs)
     print(f"tracking.json in Ordnung ({anzahl})")
+    if profil is not None:
+        print("profile.json in Ordnung")
     return 0
 
 
 # ---------------------------------------------------------------- lage
 
-def gewichte_je_tag(gewicht_log, bis):
-    """Erster gültiger Eintrag je Tag bis einschließlich bis (F6): {datum: kg}."""
-    je_tag = {}
-    for eintrag in gewicht_log:
+def gewichte(profil, gewicht_log, bis):
+    """Eine Regel für auffällige Gewichte in check, lage und uebersicht.
+
+    Gibt ({datum: kg}, {index: datum der auffälligen Einträge}) bis einschließlich bis zurück; je Datum zählt
+    der erste gültige Eintrag. Auffällig ohne bestaetigt: true ist ein Wert außerhalb von 30 bis 300 kg oder
+    ein Sprung gegenüber dem letzten verlässlichen Wert davor (anfangs dem Startgewicht)."""
+    erste = {}
+    for index, eintrag in enumerate(gewicht_log):
         if not isinstance(eintrag, dict):
             continue
-        datum = als_datum(eintrag.get("datum"))
-        kg = eintrag.get("kg")
-        if datum is None or datum > bis or datum in je_tag or not endlich(kg) or kg <= 0:
+        datum, kg = als_datum(eintrag.get("datum")), als_dezimal(eintrag.get("kg"))
+        if datum is not None and datum <= bis and datum not in erste and kg is not None and kg > 0:
+            erste[datum] = (index, kg, eintrag.get("bestaetigt") is True)
+    person = abschnitt(profil, "person")
+    start, startdatum = als_dezimal(person.get("startgewichtKg")), als_datum(person.get("startdatum"))
+    bezug = (startdatum, start) if startdatum and start is not None and KG_MIN <= start <= KG_MAX else None
+    je_tag, auffaellig = {}, {}
+    for datum in sorted(erste):
+        index, kg, bestaetigt = erste[datum]
+        if not bestaetigt and (not KG_MIN <= kg <= KG_MAX or sprung(bezug, datum, kg)):
+            auffaellig[index] = datum
             continue
-        je_tag[datum] = float(kg)  # endlich() stellt sicher, dass float(kg) endlich ist
-    return je_tag
+        bezug = (datum, kg)
+        je_tag[datum] = float(kg)  # als_dezimal() stellt sicher, dass float(kg) endlich ist
+    return je_tag, auffaellig
+
+
+def sprung(bezug, datum, kg):
+    """True, wenn kg stärker vom Bezugswert abweicht, als es der Abstand in vollen Wochen erklärt."""
+    if bezug is None or bezug[0] > datum:
+        return False
+    prozent = min(SPRUNG_PROZENT + SPRUNG_JE_WOCHE * ((datum - bezug[0]).days // 7), SPRUNG_MAX)
+    return abs(kg - bezug[1]) * 100 > bezug[1] * prozent
 
 
 def schnitt(je_tag, von, bis):
@@ -610,7 +1076,7 @@ def schnitt(je_tag, von, bis):
         return None, len(werte)
     try:
         mittel = math.fsum(werte) / len(werte)
-    except OverflowError:  # H8: extreme Werte wie 1e308
+    except OverflowError:  # extreme Werte wie 1e308
         return None, len(werte)
     return (round(mittel, 2) if math.isfinite(mittel) else None), len(werte)
 
@@ -621,7 +1087,7 @@ def kw_name(montag):
 
 
 def phase_am(phase, heute):
-    """G7: B, sobald phase.B.start gültig und nicht nach dem Stichtag ist, sonst A."""
+    """B, sobald phase.B.start gültig und nicht nach dem Stichtag ist, sonst A."""
     teil_b = phase.get("B") if isinstance(phase, dict) else None
     start_b = als_datum(teil_b.get("start")) if isinstance(teil_b, dict) else None
     return "B" if start_b is not None and start_b <= heute else "A"
@@ -634,17 +1100,17 @@ def pause_am(daten, heute):
 def befehl_lage(ordner, heute_text):
     heute = datum_argument(heute_text, "--heute")
     daten = lies_tracking_fuer_auswertung(ordner)
-    ergebnis = lage_berechnen(daten, lies_profil(ordner), heute)
+    ergebnis = lage_berechnen(ordner, daten, lies_profil(ordner), heute)
     print(json.dumps(ergebnis, ensure_ascii=False, indent=2, allow_nan=False))
     return 0
 
 
-def lage_berechnen(daten, profil, heute):
-    """Lage zum Stichtag (F8, G3, G7); auch Grundlage von uebersicht."""
+def lage_berechnen(ordner, daten, profil, heute):
+    """Lage zum Stichtag; auch Grundlage von uebersicht."""
     alltag = abschnitt(profil, "alltag")
     mindestziel = alltag.get("mindestEinheitenProWoche")
-    if isinstance(mindestziel, bool) or not isinstance(mindestziel, int) or not 0 <= mindestziel <= 14:
-        mindestziel = 2  # fehlt oder unplausibel: Vorgabe aus der Formatbeschreibung
+    if not PROFIL_FELDER["alltag.mindestEinheitenProWoche"][0](mindestziel):
+        mindestziel = MINDESTZIEL_VORGABE  # fehlt oder unplausibel
     ohne_wiegen = kein_wiegen(profil)
 
     training = liste(daten, "trainingLog")
@@ -652,7 +1118,7 @@ def lage_berechnen(daten, profil, heute):
     letzte = max(bisher) if bisher else None
     montag = heute - dt.timedelta(days=heute.weekday())
 
-    je_tag = {} if ohne_wiegen else gewichte_je_tag(liste(daten, "gewichtLog"), heute)
+    je_tag, auffaellig = ({}, {}) if ohne_wiegen else gewichte(profil, liste(daten, "gewichtLog"), heute)
     schnitt_jetzt, anzahl = schnitt(je_tag, heute - dt.timedelta(days=6), heute)
     schnitt_davor, _ = schnitt(je_tag, heute - dt.timedelta(days=13), heute - dt.timedelta(days=7))
     letzter_wert = je_tag[max(je_tag)] if je_tag else None
@@ -667,6 +1133,12 @@ def lage_berechnen(daten, profil, heute):
                                     "gezaehlt": len(gezaehlte_eintraege(training, ab=wo_montag, bis=wo_ende))})
 
     tempo = round(schnitt_jetzt * 0.01, 2) if schnitt_jetzt is not None else None
+    nachfragen = []
+    for beschwerde in offene_beschwerden(daten, heute):
+        wann = als_datum(beschwerde.get("nachfragenAm")) if isinstance(beschwerde, dict) else None
+        if wann is not None and wann <= heute:
+            datum = als_datum(beschwerde.get("datum"))
+            nachfragen.append({"datum": datum.isoformat() if datum else None, "nachfragenAm": wann.isoformat()})
     ansage = daten.get("offeneAnsage")
     ansage_datum = als_datum(ansage.get("datum")) if isinstance(ansage, dict) else None
     return {
@@ -682,11 +1154,14 @@ def lage_berechnen(daten, profil, heute):
         "schnittDerSiebenTageDavorKg": None if ohne_wiegen else schnitt_davor,
         "tempoObergrenzeKgProWoche": None if ohne_wiegen else tempo,
         "wochenSchnitteKg": None if ohne_wiegen else wochen_schnitte,
+        "gewichtRueckfrage": None if ohne_wiegen else sorted(d.isoformat() for d in auffaellig.values()),
         "einheitenProWoche": einheiten_pro_woche,
         "einheitenInDenLetzten28Tagen": len(gezaehlte_eintraege(training, ab=heute - dt.timedelta(days=27), bis=heute)),
         "offeneAnsageVom": ansage_datum.isoformat() if ansage_datum and ansage_datum <= heute else None,
         "phase": phase_am(daten.get("phase"), heute),
         "erhaltungspause": pause_am(daten, heute),
+        "beschwerdenNachfragen": nachfragen,
+        "einrichtungOffen": einrichtung_offen(ordner, daten, profil),
     }
 
 
@@ -699,7 +1174,7 @@ RECHENZEICHEN = set("*+-/x×X")
 
 
 def ohne_fett(zelle):
-    """Nur ein äußeres, paariges **…** wird entfernt (G4)."""
+    """Nur ein äußeres, paariges **…** wird entfernt."""
     zelle = zelle.strip()
     if len(zelle) >= 4 and zelle.startswith("**") and zelle.endswith("**"):
         return zelle[2:-2].strip()
@@ -707,7 +1182,7 @@ def ohne_fett(zelle):
 
 
 def deutsche_zahl(text):
-    """Strenge deutsche Zahl als Decimal (F5, G4, G5). Gibt (wert, fehler) zurück;
+    """Strenge deutsche Zahl als Decimal. Gibt (wert, fehler) zurück;
     fehler ist None, "leer", "rechnen", "format" oder "lang"."""
     roh = ohne_fett(text)
     if roh in ("", "-"):
@@ -728,7 +1203,7 @@ def deutsche_zahl(text):
 
 
 def deutsch(wert, grenze=None):
-    """Deutsche Anzeige mit genau den Stellen der Zahl, ohne Rundung (H8: nie über eine Grenze
+    """Deutsche Anzeige mit genau den Stellen der Zahl, ohne Rundung (nie über eine Grenze
     gerundet, nie eine höhere Zahl verschluckt). grenze bleibt für ältere Aufrufer erhalten."""
     if isinstance(wert, Decimal):
         d = wert
@@ -811,7 +1286,7 @@ def datum_gibt_es(tag, monat, jahr):
 
 
 def plan_woche(pfad):
-    """H3: Montag und Sonntag der Woche aus dem Dateinamen JJJJ-KWnn.md (2000 bis 2100), sonst None."""
+    """Montag und Sonntag der Woche aus dem Dateinamen JJJJ-KWnn.md (2000 bis 2100), sonst None."""
     treffer = re.fullmatch(r"(\d{4})-KW(\d{2})\.md", pfad.name)
     if not treffer or not 2000 <= int(treffer.group(1)) <= 2100:
         return None
@@ -825,7 +1300,7 @@ def plan_woche(pfad):
 
 
 def zutat_normal(zelle):
-    """H2: NFKC, jeder Leerraum (auch geschützt, schmal, breitenlos) zu einem Leerzeichen,
+    """NFKC, jeder Leerraum (auch geschützt, schmal, breitenlos) zu einem Leerzeichen,
     * und _ entfernt, klein geschrieben."""
     text = unicodedata.normalize("NFKC", zelle)
     text = "".join(" " if z.isspace() or unicodedata.category(z) in ("Cf", "Zs") else z for z in text)
@@ -834,7 +1309,7 @@ def zutat_normal(zelle):
 
 
 def plan_lesen(text, woche):
-    """H1: Plandatei als Positivliste lesen.
+    """Plandatei als Positivliste lesen.
 
     Gibt (abschnitte, befunde, ab_datei) zurück. Ein Abschnitt hat tag, index, datum (aus der
     Kalenderwoche), tabelle (Zeilen) und struktur (Befunde des Tages)."""
@@ -860,6 +1335,7 @@ def plan_lesen(text, woche):
     titel_zeile = None
     ab_datei = None
     tag = None
+    einkauf_zeilen = 0
     for nummer, zeile in enumerate(zeilen, start=1):
         if not zeile.strip():
             if tag is not None and tag["tabelle_zustand"] == "in":
@@ -939,7 +1415,9 @@ def plan_lesen(text, woche):
                                "erlaubt.")
             continue
         if zustand == "einkauf":
-            # H1 f: Text und Listenzeilen ohne |; sie gehen in keine Rechnung ein
+            # Text und Listenzeilen ohne |; sie gehen in keine Rechnung ein
+            if zeile.startswith("- ") and sichtbar(zeile[2:]):
+                einkauf_zeilen += 1
             if "|" in zeile and "einkauf|" not in gemeldet:
                 befunde.append(f"Zeile {nummer}: unter „## Einkaufsliste“ stehen nur Text und Listenzeilen "
                                "ohne | (keine Tabelle), z. B. „- Haferflocken: 2 × 500 g“.")
@@ -973,6 +1451,9 @@ def plan_lesen(text, woche):
             tag["struktur"].append(f"Zeile {nummer}: im Tag stehen nur die Tabelle und darunter „Zubereitung:“")
     if zustand == "start":
         befunde.append("Die Plandatei beginnt nicht mit dem Titel „# Essensplan KW nn“.")
+    if not einkauf_zeilen:
+        befunde.append("Einkaufsliste fehlt oder ist leer. Nach dem Sonntag steht „## Einkaufsliste“ mit mindestens "
+                       "einer Zeile „- Produkt: Menge“.")
     return abschnitte, befunde, ab_datei
 
 
@@ -1058,7 +1539,7 @@ def rechne_tag(tag):
 
 
 def profil_befunde(profil, heute):
-    """Befunde zu gesundheit.sperreSeit und gesundheit.trainingsRahmen (G2, G3, G13)."""
+    """Befunde zu gesundheit.sperreSeit und gesundheit.trainingsRahmen."""
     gesundheit = abschnitt(profil, "gesundheit")
     befunde = []
     roh = gesundheit.get("sperreSeit")
@@ -1118,7 +1599,7 @@ def befehl_plan_summe(ordner, datei, untergrenze_text, ab_text):
         print("Kein Tagesabschnitt gefunden (## Montag bis ## Sonntag). Überschriften prüfen.")
         return 1
 
-    # Grenze je Tag (H3): dieselbe Funktion wie tag-summe und uebersicht.
+    # Grenze je Tag: dieselbe Funktion wie tag-summe und uebersicht.
     tracking_pfad = ordner / "tracking.json"
     daten = lies_tracking_fuer_auswertung(ordner) if tracking_pfad.is_file() else {}
     grenzen = Grenzen(profil, daten, heute, cli)
@@ -1148,6 +1629,13 @@ def befehl_plan_summe(ordner, datei, untergrenze_text, ab_text):
         vorab.append("Die Zeile „Freiere Mahlzeit: ohne Nachrechnen“ gilt nicht mehr. Freiere Mahlzeit als "
                      "Tabellenzeile „Freiere Mahlzeit …“ mit vorsichtig niedrig geschätzten Werten eintragen.")
     vorab.extend(profil_befunde(profil, heute))
+    # Ziel nur an Tagen ohne Sperre und Pause; an den anderen ist die Erhaltung das Ziel.
+    ziel = als_dezimal(ernaehrung.get("zielKcal"))
+    if any(tag["grenze"][0] == "untergrenze" for tag in abschnitte):
+        ziel_unklar = ziel_befund(profil, grenzen)
+        if ziel_unklar:
+            vorab.append(ziel_unklar)
+            ziel = None
     vorab.extend(struktur)
     for tag in abschnitte:
         kopf = tag.get("kopfdatum")
@@ -1179,13 +1667,15 @@ def befehl_plan_summe(ordner, datei, untergrenze_text, ab_text):
         print(zeile)
     befunde = len(vorab)
     freie_gesamt = 0
+    kcal_summe = ziel_summe = Decimal(0)
+    mittel_pruefbar = True
     for tag in abschnitte:
         erg = rechne_tag(tag)
         urteile = erg["urteile"]
         freie_gesamt += erg["freie"]
         art, grenze, _ = tag["grenze"]
         name = "Erhaltung" if art == "erhaltung" else "Untergrenze"
-        geprueft = erg["zahlfehler"] is False  # Grenze nur bei vollständig lesbaren Zahlen (G5)
+        geprueft = erg["zahlfehler"] is False  # Grenze nur bei vollständig lesbaren Zahlen
         unter = False
         if geprueft:
             if erg["kcal"] <= 0:
@@ -1193,6 +1683,14 @@ def befehl_plan_summe(ordner, datei, untergrenze_text, ab_text):
             elif erg["kcal_grenze"] < grenze:
                 urteile.append(f"unter {name} {deutsch(grenze)} kcal")
                 unter = True
+        tagesziel = grenze if art == "erhaltung" else ziel
+        if geprueft and tagesziel is not None:
+            kcal_summe += erg["kcal"]
+            ziel_summe += tagesziel
+            if erg["kcal"] > tagesziel * TAG_UEBER_ZIEL:
+                urteile.append(f"mehr als 15 % über dem Tagesziel {deutsch(tagesziel)} kcal")
+        else:
+            mittel_pruefbar = False
         befunde += len(urteile)
         summe = erg["summe"]
         ausgewiesen = f"{deutsch(summe[0])} kcal, {deutsch(summe[1])} g" if summe else "keine"
@@ -1203,6 +1701,12 @@ def befehl_plan_summe(ordner, datei, untergrenze_text, ab_text):
             urteil += " (für die Untergrenze mit 800 kcal gerechnet)"
         print(f"{tag['tag']}: gerechnet {deutsch(erg['kcal'])} kcal, {deutsch(erg['prot'])} g Protein | "
               f"Summenzeile {ausgewiesen} | {urteil}")
+    if mittel_pruefbar and kcal_summe > ziel_summe * MITTEL_UEBER_ZIEL:
+        print("Das Tagesmittel liegt mehr als 5 % über dem Mittel der Tagesziele. Mengen verkleinern; wer mehr essen "
+              "will, ändert das Ziel (Beschluss).")
+        befunde += 1
+    if ernaehrung.get("zielKcal") is None and any(tag["grenze"][0] == "untergrenze" for tag in abschnitte):
+        print("Hinweis: ernaehrung.zielKcal fehlt; ob der Plan über dem Ziel liegt, wurde nicht geprüft.")
     if freie_gesamt > erlaubt_frei:
         print(f"Freiere Mahlzeiten: {freie_gesamt} in der Woche, erlaubt {erlaubt_frei} "
               "(ernaehrung.freiereMahlzeitProWoche).")
@@ -1255,7 +1759,7 @@ def befehl_tag_summe(ordner, datum_text):
         hinweise.append("Log-Modus schlank: die Summe umfasst nur die erfassten Mahlzeiten, nicht den ganzen Tag.")
     if ohne_kcal or ohne_protein:
         hinweise.append(f"{ohne_kcal} Mahlzeit(en) ohne kcal, {ohne_protein} ohne Protein: Summe unvollständig.")
-    # H3: dieselbe Grenze wie plan-summe; während Sperre oder Pause sind Ziel und Untergrenze die Erhaltung.
+    # dieselbe Grenze wie plan-summe; während Sperre oder Pause sind Ziel und Untergrenze die Erhaltung.
     grenzen = Grenzen(profil, daten, dt.date.today())
     art, wert, _ = grenzen.am(datum)
     befunde = [grenzen.befund_untergrenze] if grenzen.befund_untergrenze else []
@@ -1268,7 +1772,10 @@ def befehl_tag_summe(ordner, datum_text):
         ziel = untergrenze = wert
         hinweise.append("An diesem Tag gilt die Erhaltung (Defizitsperre oder Erhaltungspause).")
     else:
-        ziel = als_dezimal(ernaehrung.get("zielKcal"))
+        ziel_unklar = ziel_befund(profil, grenzen)
+        if ziel_unklar:
+            befunde.append(ziel_unklar)
+        ziel = None if ziel_unklar else als_dezimal(ernaehrung.get("zielKcal"))
         untergrenze = grenzen.profil_untergrenze
     ergebnis = {
         "datum": datum.isoformat(),
@@ -1297,14 +1804,15 @@ def main(argv=None):
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8")
         sys.stderr.reconfigure(encoding="utf-8")
-    decimal.getcontext().prec = 800  # genug Stellen für jede endliche JSON-Zahl (G10)
+    decimal.getcontext().prec = 800  # genug Stellen für jede endliche JSON-Zahl
     gemeinsam = argparse.ArgumentParser(add_help=False)
     gemeinsam.add_argument("--ordner", default=argparse.SUPPRESS,
                            help="Arbeitsordner mit tracking.json und profile.json (Vorgabe: aktueller Ordner)")
     parser = argparse.ArgumentParser(prog="fitness.py", description="Werkzeug des LutossFitnessAgent",
                                      parents=[gemeinsam])
     unter = parser.add_subparsers(dest="befehl", metavar="{check,lage,plan-summe,tag-summe,uebersicht}")
-    unter.add_parser("check", parents=[gemeinsam], help="tracking.json prüfen")
+    p_check = unter.add_parser("check", parents=[gemeinsam], help="tracking.json und profile.json prüfen")
+    p_check.add_argument("--heute", help="Stichtag JJJJ-MM-TT statt heute")
     p_lage = unter.add_parser("lage", parents=[gemeinsam], help="Lage als JSON ausgeben")
     p_lage.add_argument("--heute", help="Stichtag JJJJ-MM-TT statt heute")
     p_plan = unter.add_parser("plan-summe", parents=[gemeinsam], help="Essensplan nachrechnen")
@@ -1327,7 +1835,7 @@ def main(argv=None):
         if not ordner.is_dir():
             raise Bedienfehler(f"Ordner {ordner} gibt es nicht. --ordner prüfen.")
         if args.befehl == "check":
-            return befehl_check(ordner)
+            return befehl_check(ordner, args.heute)
         if args.befehl == "lage":
             return befehl_lage(ordner, args.heute)
         if args.befehl == "tag-summe":
@@ -1342,7 +1850,7 @@ def main(argv=None):
     except Bedienfehler as fehler:
         print(str(fehler), file=sys.stderr)
         return 2
-    except UnicodeEncodeError:  # H8: einzelnes Surrogat in einer Datei
+    except UnicodeEncodeError:  # einzelnes Surrogat in einer Datei
         print("tracking.json oder profile.json enthält ein ungültiges Zeichen (einzelnes Surrogat, \\ud800 bis "
               "\\udfff). Datei reparieren, dann erneut aufrufen.", file=sys.stderr)
         return 2

@@ -1,0 +1,110 @@
+{
+  "schemaVersion": "1.0",
+  "lastUpdated": "2026-11-29",
+  "person": {
+    "name": "Rosa Beispiel",
+    "alter": 52,
+    "groesseCm": 168,
+    "geschlecht": "weiblich",
+    "startgewichtKg": 84.6,
+    "startdatum": "2026-10-19"
+  },
+  "gesundheit": {
+    "hinweise": [
+      "Alle Ausschlussfragen am 2026-10-19 ausdrücklich mit nein beantwortet"
+    ],
+    "defizitGesperrt": false,
+    "sperrgrund": null,
+    "sperreSeit": null,
+    "arztFreigabe": null,
+    "arztFreigabeDefizit": null,
+    "keinWiegen": false,
+    "trainingsRahmen": null
+  },
+  "ziel": {
+    "hauptziel": "Fitter werden und Bauchfett verlieren",
+    "warum": "Mit ihrer Schwester im Sommer eine Hüttentour gehen, ohne an jeder Steigung stehen zu bleiben",
+    "nebenziele": [
+      "Erster freier Klimmzug"
+    ],
+    "tempo": "höchstens 0,5 kg pro Woche"
+  },
+  "alltag": {
+    "zeitProEinheitMin": [
+      15,
+      30,
+      45
+    ],
+    "mindestEinheitenProWoche": 2,
+    "wasDazwischenkommt": [
+      "Spätdienst",
+      "Besuch am Wochenende"
+    ],
+    "schlafUndEssenszeiten": "Schlaf etwa 23 bis 6:30 Uhr, drei Mahlzeiten",
+    "bewegungImAlltag": "Bibliothek: sitzt etwa die Hälfte, sonst stehend und gehend; Wege mit dem Rad; außer den Einheiten kein Sport"
+  },
+  "geraete": {
+    "vorhanden": [
+      "Klimmzugstange, fest montiert, geprüft am 2026-10-19",
+      "Widerstandsbänder leicht, mittel, stark",
+      "Kettlebell 8 kg",
+      "Kettlebell 12 kg",
+      "standfester Stuhl"
+    ],
+    "wunschliste": [
+      "Kettlebell 16 kg"
+    ]
+  },
+  "training": {
+    "erfahrung": "Früher Schwimmen, seit Jahren kein Krafttraining",
+    "ausDemLetztenVersuchGelernt": "Vier feste Tage im Studio hielten fünf Wochen",
+    "laeuftVonSelbst": [
+      "Radfahren zur Arbeit"
+    ]
+  },
+  "ernaehrung": {
+    "logModus": "schlank",
+    "kriterien": [
+      "schnell",
+      "Meal Prep"
+    ],
+    "essensfenster": "7 bis 20 Uhr",
+    "magIch": [
+      "Skyr",
+      "Linsen",
+      "Lachs",
+      "Kartoffeln"
+    ],
+    "magIchNicht": [
+      "Rosenkohl"
+    ],
+    "unvertraeglich": [],
+    "zubereitung": [
+      "Herd",
+      "Ofen"
+    ],
+    "untergrenzeKcal": 1700,
+    "erhaltungKcalSchaetzung": 2360,
+    "zielKcal": 1950,
+    "proteinG": 125,
+    "tempoKgProWoche": 0.4,
+    "freiereMahlzeitProWoche": 1
+  },
+  "einkauf": {
+    "plz": null,
+    "maerkte": [],
+    "filialen": [],
+    "kundenkarten": [],
+    "rhythmus": "samstags",
+    "budgetProWocheEur": 70
+  },
+  "supplements": {
+    "stand": "2026-10-19",
+    "nimmt": []
+  },
+  "geschichte": {
+    "planVersionen": [
+      "1.0 (2026-10-19): erste Fassung aus der ersten Sitzung"
+    ]
+  }
+}

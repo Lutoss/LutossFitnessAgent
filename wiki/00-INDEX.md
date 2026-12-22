@@ -1,6 +1,6 @@
 # Wiki: Gesundheit, Training, Essen
 
-Stand: 2026-12-20. Nachschlagewerk für den Menschen und die KI dieses Kits. Hier steht allgemeines Wissen mit Quelle. Persönliche Werte, Befunde und Entscheidungen stehen in `tracking.json`, `profile.json` und `beschluesse.md`.
+Stand: 2026-12-22. Nachschlagewerk für den Menschen und die KI dieses Kits. Hier steht allgemeines Wissen mit Quelle. Persönliche Werte, Befunde und Entscheidungen stehen in `tracking.json`, `profile.json` und `beschluesse.md`.
 
 ## Seiten
 
@@ -11,6 +11,7 @@ Stand: 2026-12-20. Nachschlagewerk für den Menschen und die KI dieses Kits. Hie
 | [uebungen.md](uebungen.md) | Wie führt man die Übungen der Planvorlage aus, was sind typische Fehler, wie geht die nächste Stufe? |
 | [fettabbau-und-protein.md](fettabbau-und-protein.md) | Wie schnell abnehmen, ohne Muskeln zu verlieren, wie viel Protein braucht es dafür, wie schätzt man den Erhaltungsbedarf, und wo liegen die Grenzen des Kits? |
 | [supplements.md](supplements.md) | Was ist zu häufig genommenen Supplements belegt, in welcher Dosis, mit welchen Grenzen? |
+| [kleine-beschwerden.md](kleine-beschwerden.md) | Was hilft bei Muskelkater, einer leichten Zerrung und kleinen Schmerzen, wie passt man das Training an, und ab wann ist ein Arztbesuch sinnvoll? |
 
 ## Seitenformat
 
@@ -51,6 +52,6 @@ Drei bis sechs Sätze: was daraus für einen Trainings- oder Essensplan folgt.
 - Jede Aussagezeile stützt sich auf eine Quelle, die beim Schreiben gelesen wurde, und verlinkt sie. Warum: Modellwissen ist ungeprüft und veraltet, ohne dass man es sieht.
 - Eine Seite beantwortet eine Frage und bleibt unter 150 Zeilen; wird sie länger, entsteht eine zweite Seite. Ausnahme: `uebungen.md` ist ein Katalog mit einem Block je Übung und darf mitwachsen.
 - Jeder Übungsblock endet mit einer Zeile „Video zur Ausführung“; fehlt ein passendes geprüftes Video, steht das unter „Offen“. Hinweisblöcke zum Gerät (z. B. Stange befestigen) haben kein Video. Jeder Videolink ist über YouTubes oEmbed-Abfrage geprüft. Diese Prüfung belegt nur, dass das Video existiert und Titel und Kanal zur Angabe passen; sie belegt nicht, dass das Video genau die angesagte Variante oder eine saubere Ausführung zeigt. Die Videos selbst hat niemand inhaltlich geprüft.
-- Das Wiki beschreibt und ordnet ein. Diagnosen und Therapieempfehlungen gehören zum Hausarzt.
+- Das Wiki beschreibt, ordnet ein und gibt Tipps bei kleinen Beschwerden, soweit eine gelesene Quelle sie trägt. Eine Diagnose, ein Medikament und die Behandlung einer Verletzung oder Krankheit sind Sache der Ärztin oder des Arztes.
 - Was das Wiki nicht beantworten kann, kommt in den Abschnitt „Offen“ der Seite. Im laufenden Betrieb schreibt der Agent nicht ins Wiki: Neue Übungen, offene Fragen und nachgetragene Videos notiert er ohne persönliche Angaben in `wiki-notizen.md` im Arbeitsordner (von Git ausgeschlossen); der Mensch kann sie im eigenen geklonten Ordner von dort ins Wiki übernehmen.
 - Neue Seite: Zeile in der Tabelle oben ergänzen. Seiten mit abgelaufenem „prüfen bis“ gelten als unzuverlässig, bis sie aufgefrischt sind.

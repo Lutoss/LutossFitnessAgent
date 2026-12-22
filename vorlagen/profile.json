@@ -16,7 +16,7 @@
     "sperreSeit": null,
     "arztFreigabe": null,
     "arztFreigabeDefizit": null,
-    "keinWiegen": false,
+    "keinWiegen": null,
     "trainingsRahmen": null
   },
   "ziel": {

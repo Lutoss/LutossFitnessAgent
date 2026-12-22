@@ -1,4 +1,4 @@
-"""Tests für hooks/kontext.py (G6): Aufruf als Unterprozess mit der Hook-Eingabe auf stdin.
+"""Tests für hooks/kontext.py: Aufruf als Unterprozess mit der Hook-Eingabe auf stdin.
 
 Alle Testdaten sind erfunden. Geprüft wird, dass der Hook nur Kit-Ordner als betreut
 erkennt, nie Inhalte der persönlichen Dateien ausgibt und immer gültiges JSON mit Exit 0 liefert.
@@ -39,7 +39,7 @@ class HookTests(unittest.TestCase):
         self.assertEqual(daten["hookSpecificOutput"]["hookEventName"], "SessionStart")
         text = daten["hookSpecificOutput"]["additionalContext"]
         self.assertNotIn(GEHEIM, aus)
-        self.assertLessEqual(len(text), 9000)
+        self.assertLessEqual(len(text), 9800)
         return text
 
     def test_fremdes_tracking_ist_nicht_betreut(self):
@@ -71,7 +71,7 @@ class HookTests(unittest.TestCase):
         self.assertTrue(self.kontext().startswith("Dieser Ordner wird vom Plugin fitness-agent betreut."))
 
     def test_kaputte_eingabe_gibt_den_kurzen_hinweis(self):
-        # H6: auch wenn der Prozess in einem betreuten Ordner läuft (Fall defektBetreut der dritten Prüfung)
+        # auch wenn der Prozess in einem betreuten Ordner läuft (Fall defektBetreut der dritten Prüfung)
         (self.ordner / "tracking.json").write_text(json.dumps(dict(VORLAGE, notiz=GEHEIM)), encoding="utf-8")
         for eingabe in ("{", "kein json", "[" * 30000, json.dumps({"cwd": 5}), json.dumps({"cwd": ""}), "[]"):
             with self.subTest(eingabe=eingabe[:10]):
@@ -82,7 +82,7 @@ class HookTests(unittest.TestCase):
             "Dieser Ordner wird vom Plugin fitness-agent betreut."))
 
     def test_merkmale_brauchen_den_richtigen_typ(self):
-        # H6: Fälle Kollision und fremdesLog der dritten Prüfung, dazu Zahl statt Text
+        # Fälle Kollision und fremdesLog der dritten Prüfung, dazu Zahl statt Text
         faelle = {"Kollision": ("profile.json", {"gesundheit": None, "ernaehrung": GEHEIM}),
                   "fremdesLog": ("tracking.json", {"schemaVersion": "X", "gewichtLog": GEHEIM}),
                   "Version als Zahl": ("tracking.json", {"schemaVersion": 1, "gewichtLog": []}),
@@ -99,8 +99,31 @@ class HookTests(unittest.TestCase):
                                                    encoding="utf-8")
         self.assertTrue(self.kontext().startswith("Dieser Ordner wird vom Plugin fitness-agent betreut."))
 
+    def test_regeln_passen_auch_bei_langem_kit_pfad(self):
+        # Kopie des Hooks und der ausgelieferten AGENTS.md in einem Kit-Ordner mit 150 Zeichen langem Pfad
+        basis = self.ordner.resolve() / "kit"
+        kit = basis.with_name("kit" + "x" * (150 - len(str(basis))))
+        self.assertEqual(len(str(kit)), 150)
+        (kit / "hooks").mkdir(parents=True)
+        (kit / "hooks" / "kontext.py").write_bytes(HOOK.read_bytes())
+        regeln = (HOOK.parent.parent / "AGENTS.md").read_text(encoding="utf-8")
+        (kit / "AGENTS.md").write_text(regeln, encoding="utf-8")
+        arbeit = self.ordner / "arbeit"
+        arbeit.mkdir()
+        (arbeit / "tracking.json").write_text(json.dumps(VORLAGE), encoding="utf-8")
+        ergebnis = subprocess.run([sys.executable, "-B", str(kit / "hooks" / "kontext.py")],
+                                  input=json.dumps({"cwd": str(arbeit)}), capture_output=True, text=True,
+                                  encoding="utf-8")
+        text = json.loads(ergebnis.stdout)["hookSpecificOutput"]["additionalContext"]
+        self.assertTrue(text.endswith(regeln), "AGENTS.md ist zu lang: Der Hook liefert nur noch den Leseauftrag")
+
+    def test_drei_python_befehle(self):
+        einstellung = json.loads((HOOK.parent / "hooks.json").read_text(encoding="utf-8"))
+        befehl = einstellung["hooks"]["SessionStart"][0]["hooks"][0]["command"]
+        self.assertEqual([teil.split(' "')[0] for teil in befehl.split(" || ")], ["python3", "python", "py -3"])
+
     def test_unlesbare_agents_md_gibt_den_kurzen_hinweis(self):
-        # H6: Kopie des Hooks in einem Kit-Ordner, dessen AGENTS.md ein Ordner ist
+        # Kopie des Hooks in einem Kit-Ordner, dessen AGENTS.md ein Ordner ist
         kit = self.ordner / "kit"
         (kit / "hooks").mkdir(parents=True)
         (kit / "hooks" / "kontext.py").write_bytes(HOOK.read_bytes())

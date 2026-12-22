@@ -14,6 +14,9 @@ from pathlib import Path
 
 WERKZEUG = Path(__file__).resolve().parent.parent / "fitness.py"
 VORLAGE = json.loads((WERKZEUG.parent.parent / "vorlagen" / "tracking.json").read_text(encoding="utf-8"))
+VORLAGE_PROFIL = json.loads((WERKZEUG.parent.parent / "vorlagen" / "profile.json").read_text(encoding="utf-8"))
+HEUTE = "2027-01-31"  # Stichtag für check, damit kein Test vom Kalendertag abhängt
+UEBUNGEN = ["liegestuetz", "kniebeuge", "rudern"]
 TAGE = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 SCHLUSS_BEFUND = "Zeilen und Summen im Essensplan korrigieren."
 
@@ -31,11 +34,11 @@ def uebung(uid):
 
 
 def training(datum, laenge="Standard", basis="A", uebungen=None):
-    """Gezählte Einheiten bekommen ohne Angabe so viele Übungen, wie sie zum Zählen brauchen (G8)."""
+    """Gezählte Einheiten bekommen ohne Angabe so viele Übungen, wie sie zum Zählen brauchen."""
     if uebungen is None:
-        uebungen = {"Test": 1, "Mini": 0}.get(laenge, 2)
+        uebungen = 0 if laenge == "Mini" else 2
     return {"datum": datum, "basis": basis, "laenge": laenge, "minuten": None,
-            "uebungen": [uebung(f"u{i}") for i in range(uebungen)], "notiz": ""}
+            "uebungen": [uebung(uid) for uid in UEBUNGEN[:uebungen]], "notiz": ""}
 
 
 def gewicht(datum, kg):
@@ -75,14 +78,15 @@ class Ordner(unittest.TestCase):
         return daten
 
     def profil(self, gesperrt=False, **ernaehrung):
-        self.schreibe("profile.json", {"gesundheit": {"defizitGesperrt": gesperrt, "arztFreigabeDefizit": None,
-                                                      "keinWiegen": False},
-                                       "ernaehrung": ernaehrung})
+        self.gesundheit(ernaehrung, defizitGesperrt=gesperrt)
 
     def gesundheit(self, ernaehrung=None, **gesundheit):
-        """Profil mit frei gewähltem Abschnitt gesundheit (keinWiegen ohne Angabe false)."""
-        self.schreibe("profile.json", {"gesundheit": {"keinWiegen": False, "defizitGesperrt": False, **gesundheit},
-                                       "ernaehrung": ernaehrung or {}})
+        """Vollständiges Profil aus der Vorlage; keinWiegen und defizitGesperrt ohne Angabe false."""
+        profil = copy.deepcopy(VORLAGE_PROFIL)
+        profil["gesundheit"].update({"keinWiegen": False, "defizitGesperrt": False, **gesundheit})
+        profil["ernaehrung"].update(ernaehrung or {})
+        self.schreibe("profile.json", profil)
+        return profil
 
     def aufruf(self, *argumente):
         return aufruf("--ordner", str(self.ordner), *argumente)
@@ -91,15 +95,19 @@ class Ordner(unittest.TestCase):
 # ---------------------------------------------------------------- check
 
 class CheckTests(Ordner):
+    def setUp(self):
+        super().setUp()
+        self.gesundheit()
+
     def check(self):
-        return self.aufruf("check")
+        return self.aufruf("check", "--heute", HEUTE)
 
     def test_leere_vorlage_ist_in_ordnung(self):
         self.tracking()
         code, aus, _ = self.check()
         self.assertEqual(code, 0)
         self.assertEqual(aus, "tracking.json in Ordnung (gewichtLog 0, messLog 0, trainingLog 0, aktivitaetLog 0, "
-                              "essenLog 0, supplementLog 0, beschwerdeLog 0, laborLog 0)\n")
+                              "essenLog 0, supplementLog 0, beschwerdeLog 0, laborLog 0)\nprofile.json in Ordnung\n")
 
     def test_null_gramm_protein_ist_gueltig_negatives_nicht(self):
         self.tracking(lastUpdated="2026-12-10", essenLog=[essen("2026-12-10", "mahlzeit", 90, 0, "Etikett")])
@@ -159,7 +167,7 @@ class CheckTests(Ordner):
 
     def test_gegenprobe_status_liste_ohne_traceback(self):
         self.tracking(lastUpdated="2026-12-10", beschwerdeLog=[
-            {"datum": "2026-12-05", "was": "Test", "betrifft": [], "status": [], "vorbeiAm": None}])
+            {"datum": "2026-12-05", "was": "Test", "betrifft": ["rudern"], "status": [], "vorbeiAm": None}])
         code, aus, fehler = self.check()
         self.assertEqual(code, 1)
         self.assertEqual(aus, "beschwerdeLog[0] (2026-12-05): status hat keinen erlaubten Wert. "
@@ -377,7 +385,7 @@ class PlanSummeTests(Ordner):
 
     def test_gegenprobe_anzeige_rundet_nicht_ueber_die_grenze(self):
         self.profil(untergrenzeKcal=1700)
-        # H8: exakte Anzeige, nie auf die Grenze gerundet
+        # exakte Anzeige, nie auf die Grenze gerundet
         mittwoch = tag("Mittwoch", [("Suppe", "1.000", "20"), ("Brot", "699,999", "20")], ("1.699,999", "40"))
         code, aus, _ = self.plan(woche({"Mittwoch": mittwoch}))
         self.assertEqual(code, 1)
@@ -515,7 +523,7 @@ class PlanSummeTests(Ordner):
                                  "fehlt. Erhaltung schätzen und eintragen, dann erneut prüfen.\n")
 
     def test_kein_wiegen_rechnet_keine_plaene(self):
-        # G3: keinWiegen, das nicht genau false ist, beendet plan-summe mit Exit 2, auch "true", 1 und fehlend.
+        # keinWiegen, das nicht genau false ist, beendet plan-summe mit Exit 2, auch "true", 1 und fehlend.
         for wert in (True, "true", 1, None, "fehlt"):
             with self.subTest(keinWiegen=wert):
                 gesundheit = {"defizitGesperrt": False} if wert == "fehlt" else {"defizitGesperrt": False,
@@ -530,7 +538,7 @@ class PlanSummeTests(Ordner):
         daten = copy.deepcopy(VORLAGE)
         daten["phase"]["B"]["erhaltungspausen"] = [{"von": "2026-12-20", "bis": None}]
         self.schreibe("tracking.json", daten)
-        code, _, _ = self.aufruf("check")
+        code, _, _ = self.aufruf("check", "--heute", HEUTE)
         self.assertEqual(code, 0)
 
     def test_arztfreigabe_defizit_hebt_sperre_auf(self):
@@ -541,7 +549,7 @@ class PlanSummeTests(Ordner):
         self.assertEqual((code, aus.splitlines()[-1]), (0, "Essensplan in Ordnung, 7 Tage geprüft"))
 
     def test_gegenprobe_freigabe_ist_streng(self):
-        # G2: alte (vor sperreSeit), künftige, verneinte, ohne erlaubtDefizit, leerer Rahmen; defizitGesperrt "false".
+        # alte (vor sperreSeit), künftige, verneinte, ohne erlaubtDefizit, leerer Rahmen; defizitGesperrt "false".
         gueltig = {"datum": "2026-12-01", "rahmen": "Defizit bis 500 kcal", "erlaubtDefizit": True}
         faelle = {
             "alt": dict(sperreSeit="2026-12-10", arztFreigabeDefizit=gueltig),
@@ -594,14 +602,14 @@ class TagSummeTests(Ordner):
             essen("2026-12-21", "mahlzeit", 650, 45, "Etikett"),
             essen("2026-12-21", "mahlzeit", 900, 35, "geschätzt"),
         ])
-        self.gesundheit({"logModus": "voll", "zielKcal": 2000, "proteinG": 150, "untergrenzeKcal": None})
+        self.gesundheit({"logModus": "voll", "zielKcal": 2000, "proteinG": 150, "untergrenzeKcal": 1800})
         code, aus, _ = self.aufruf("tag-summe", "--datum", "2026-12-21")
         self.assertEqual(code, 0)
         self.assertEqual(ohne_nan(aus), {
             "datum": "2026-12-21", "logModus": "voll", "mahlzeiten": 2, "abweichungen": 0, "kcal": 1550,
             "proteinG": 80, "ohneKcal": 0, "ohneProtein": 0, "geschaetzt": 1, "grenzeArt": "untergrenze",
             "zielKcal": 2000,
-            "proteinZielG": 150, "untergrenzeKcal": None, "hinweis": None, "befunde": [],
+            "proteinZielG": 150, "untergrenzeKcal": 1800, "hinweis": None, "befunde": [],
         })
 
     def test_gegenprobe_fehlendes_protein_und_schlanker_modus(self):
@@ -631,7 +639,7 @@ class TagSummeTests(Ordner):
                                             "korrigieren."])
 
 
-# ---------------------------------------------------------------- Arbeitsordner (F15)
+# ---------------------------------------------------------------- Arbeitsordner
 
 class ArbeitsordnerTests(Ordner):
     def test_dateien_nur_aus_dem_aktuellen_ordner_nie_neben_dem_skript(self):
@@ -643,7 +651,7 @@ class ArbeitsordnerTests(Ordner):
         self.assertEqual((code, ohne_nan(aus)["letzteGezaehlteEinheit"]), (0, "2026-12-18"))
         code, aus, _ = aufruf("plan-summe", "essensplan/2026-KW52.md", cwd=self.ordner)
         self.assertEqual((code, aus.splitlines()[-1]), (0, "Essensplan in Ordnung, 7 Tage geprüft"))
-        code, _, _ = aufruf("check", cwd=self.ordner)
+        code, _, _ = aufruf("check", "--heute", HEUTE, cwd=self.ordner)
         self.assertEqual(code, 0)
         leer = Path(self._tmp.name) / "leer"
         leer.mkdir()
@@ -651,7 +659,7 @@ class ArbeitsordnerTests(Ordner):
         self.assertEqual((code, fehler), (2, f"tracking.json fehlt in {leer}. Ordner prüfen oder --ordner angeben.\n"))
 
 
-# ---------------------------------------------------------------- uebersicht (F16)
+# ---------------------------------------------------------------- uebersicht
 
 class UebersichtTests(Ordner):
     def seite(self, *extra):
@@ -704,7 +712,7 @@ class UebersichtTests(Ordner):
         self.assertNotIn("89,57", seite)
         self.assertNotIn("Sieben-Tage-Schnitt", seite)
         self.assertNotIn("Gewicht, letzte zwölf Wochen", seite)
-        # G3: keine Zielzahlen, keine Untergrenze, kein Planverweis, sondern der Satz
+        # keine Zielzahlen, keine Untergrenze, kein Planverweis, sondern der Satz
         self.assertIn("<p>Essen ohne Zahlen: Ideen für Mahlzeiten auf Zuruf.</p>", seite)
         for verboten in ("Untergrenze", "1.800", "2.000 kcal", "Plandatei", "essensplan/"):
             self.assertNotIn(verboten, seite)

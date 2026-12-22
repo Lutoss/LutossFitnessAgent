@@ -1,4 +1,4 @@
-"""Regressionstests zu den Festlegungen 0.2.1 (G1 bis G10) nach der zweiten Prüfung vom 20.12.2026.
+"""Regressionstests: Planformat, Modus ohne Wiegen, exaktes Rechnen, Phasen, Umplanen, Übersicht zum Stichtag.
 
 Aufruf als Unterprozess wie ein Nutzer; alle Testdaten sind erfunden.
 """
@@ -7,7 +7,7 @@ import copy
 import json
 import unittest
 
-from test_fitness import (SCHLUSS_BEFUND, TAGE, VORLAGE, Ordner, aufruf, essen, gewicht, ohne_nan, tag,
+from test_fitness import (HEUTE, SCHLUSS_BEFUND, TAGE, VORLAGE, Ordner, aufruf, essen, gewicht, ohne_nan, tag,
                           training, uebung, woche, zeile_fuer)
 
 OHNE_ZAEHLEN = "Modus ohne Wiegen und Zählen: Das Kit rechnet hier keine Pläne und Tage.\n"
@@ -22,7 +22,7 @@ def tag_roh(name, zeilen, summe):
     return text + f"| **Summe** | | {summe[0]} | {summe[1]} | |\n\nZubereitung: alles kochen.\n\n"
 
 
-class G1UebersichtSchreibtNurEinenOrt(Ordner):
+class UebersichtSchreibtNurEinenOrt(Ordner):
     def test_ziel_gibt_es_nicht_mehr_und_log_bleibt_unveraendert(self):
         self.tracking(lastUpdated="2026-12-20", gewichtLog=[gewicht("2026-12-20", 82.0)])
         vorher = (self.ordner / "tracking.json").read_bytes()
@@ -41,7 +41,7 @@ class G1UebersichtSchreibtNurEinenOrt(Ordner):
         self.assertTrue((self.ordner / "uebersicht.html").read_text(encoding="utf-8").startswith("<!DOCTYPE html>"))
 
 
-class G3OhneWiegenUndZaehlen(Ordner):
+class OhneWiegenUndZaehlen(Ordner):
     def test_lage_gibt_gewichtsfelder_als_null(self):
         self.tracking(gewichtLog=[gewicht(f"2026-12-{t}", 82.0) for t in (18, 19, 20)])
         self.gesundheit(keinWiegen=True)
@@ -63,7 +63,7 @@ class G3OhneWiegenUndZaehlen(Ordner):
                 self.assertEqual(self.aufruf("tag-summe", "--datum", "2026-12-20"), (2, "", OHNE_ZAEHLEN))
 
 
-class G4StrengesPlanformat(Ordner):
+class StrengesPlanformat(Ordner):
     def plan(self, text, *extra, name="2026-KW52.md"):
         self.schreibe(f"essensplan/{name}", text)
         return self.aufruf("plan-summe", f"essensplan/{name}", *extra)
@@ -93,7 +93,7 @@ class G4StrengesPlanformat(Ordner):
             tag(t, [("Reis", "1.200", "30"), ("Quark", "700", "50")], ("1.900", "80")) for t in TAGE[2:])
         code, aus, _ = self.plan(text, "--ab", "Mittwoch")
         self.assertEqual(code, 1)
-        # H1: eine eingerückte Überschrift ist selbst ein Befund und zählt nicht als Tag.
+        # eine eingerückte Überschrift ist selbst ein Befund und zählt nicht als Tag.
         self.assertEqual(aus.splitlines()[0], "Zeile 3: eingerückte Überschrift oder Tabellenzeile ist nicht erlaubt.")
         zwischen = woche({"Dienstag": "### Notiz\n\n" + tag("Dienstag", [("Reis", "1.200", "30"), ("Quark", "700", "50")], ("1.900", "80"))})
         code, aus, _ = self.plan(zwischen)
@@ -179,7 +179,7 @@ class G4StrengesPlanformat(Ordner):
     def test_beispielplan_nach_dem_skill_besteht(self):
         # Mahlzeit als Vorsatz, Datum in der Überschrift, Zubereitung, Öl mit 0 g, BOM, Startwoche,
         # freiere Mahlzeit vorsichtig niedrig, Einkaufsliste nach Sonntag.
-        self.profil(untergrenzeKcal=1800, freiereMahlzeitProWoche=1)
+        self.profil(untergrenzeKcal=1800, zielKcal=1800, freiereMahlzeitProWoche=1)
         tage = []
         for nummer, name in enumerate(TAGE[2:], start=23):
             zeilen = [("Frühstück: Skyr", "250 g", "160", "27,5", "Etikett"),
@@ -207,7 +207,7 @@ class G4StrengesPlanformat(Ordner):
             "Essensplan in Ordnung, 5 Tage geprüft"])
 
 
-class G5ExaktRechnen(Ordner):
+class ExaktRechnen(Ordner):
     def plan(self, text, *extra):
         self.schreibe("essensplan/2026-KW52.md", text)
         return self.aufruf("plan-summe", "essensplan/2026-KW52.md", *extra)
@@ -241,7 +241,7 @@ class G5ExaktRechnen(Ordner):
         self.assertEqual((code, summe["kcal"], summe["proteinG"]), (0, 1699.9, 0.3))
 
 
-class G7PhaseUndErhaltung(Ordner):
+class PhaseUndErhaltung(Ordner):
     def daten(self, pausen, start=None, aktuell="A"):
         daten = copy.deepcopy(VORLAGE)
         daten["phase"]["aktuell"] = aktuell
@@ -273,7 +273,7 @@ class G7PhaseUndErhaltung(Ordner):
                 code, aus, _ = self.aufruf("plan-summe", "essensplan/2026-KW52.md")
                 self.assertEqual((code, aus.splitlines()[0]), (code_soll, erste))
                 if code_soll:
-                    # Samstag liegt in beiden Pausen; Montag nur in der offenen (G13: je Tag).
+                    # Samstag liegt in beiden Pausen; Montag nur in der offenen (je Tag).
                     self.assertEqual(zeile_fuer(aus, "Samstag"), ["Samstag: gerechnet 1.900 kcal, 80 g Protein | "
                                                                   "Summenzeile 1.900 kcal, 80 g | unter Erhaltung "
                                                                   "2.206 kcal"])
@@ -283,28 +283,30 @@ class G7PhaseUndErhaltung(Ordner):
                                                                  f"Summenzeile 1.900 kcal, 80 g | {montag}"])
 
 
-class G8GezaehlteEinheit(Ordner):
+class GezaehlteEinheit(Ordner):
     def test_einheit_mit_einer_uebung_zaehlt_nicht(self):
         self.gesundheit()
         self.tracking(lastUpdated="2026-12-20", trainingLog=[training("2026-12-14", "Test", None),
                                                              training("2026-12-15", "Kurz", uebungen=1)],
                       zaehler={"planStart": None, "einstiegstest": "2026-12-14", "gezaehlteEinheiten": 1})
-        code, aus, _ = self.aufruf("check")
+        code, aus, _ = self.aufruf("check", "--heute", HEUTE)
         self.assertEqual((code, aus), (1, "trainingLog[1] (2026-12-15): gezählte Einheit braucht mindestens zwei "
                                           "verschiedene Übungen (id nichtleerer Text, kein Warmup); sonst als Mini "
                                           "loggen.\n"))
         lage = ohne_nan(self.aufruf("lage", "--heute", "2026-12-20")[1])
         self.assertEqual((lage["letzteGezaehlteEinheit"], lage["einheitenInDenLetzten28Tagen"]), ("2026-12-14", 1))
         self.tracking(lastUpdated="2026-12-20", trainingLog=[training("2026-12-14", "Test", None, uebungen=0)])
-        self.assertEqual(self.aufruf("check")[1], "trainingLog[0] (2026-12-14): Test braucht mindestens eine Übung "
-                                                  "(id nichtleerer Text, kein Warmup).\n")
+        self.assertEqual(self.aufruf("check", "--heute", HEUTE)[1], "trainingLog[0] (2026-12-14): gezählte Einheit braucht "
+                         "mindestens zwei verschiedene Übungen (id nichtleerer Text, kein Warmup); sonst als "
+                         "Mini loggen.\n")
 
     def test_typen_der_felder(self):
+        self.gesundheit()
         self.tracking(lastUpdated=42, aktivitaetLog=[{"datum": "2026-12-10", "was": [], "notiz": 1}],
                       supplementLog=[{"datum": "2026-12-11", "aenderung": None}],
                       trainingLog=[training("2026-12-12", "Mini", None, uebungen=0) | {
                           "uebungen": [{"stufe": "normal", "ergebnis": 5}]}])
-        code, aus, _ = self.aufruf("check")
+        code, aus, _ = self.aufruf("check", "--heute", HEUTE)
         self.assertEqual(code, 1)
         self.assertEqual(aus.splitlines(), [
             "trainingLog[0] (2026-12-12).uebungen[0]: Pflichtfeld id fehlt.",
@@ -318,12 +320,12 @@ class G8GezaehlteEinheit(Ordner):
         self.tracking(lastUpdated="2026-12-20", essenLog=[essen("2026-12-20", "mahlzeit", 0, 0, "Etikett"),
                                                           essen("2026-12-20", "mahlzeit", None, 5, "geschätzt")])
         self.gesundheit()
-        self.assertEqual(self.aufruf("check")[0], 0)
+        self.assertEqual(self.aufruf("check", "--heute", HEUTE)[0], 0)
         summe = ohne_nan(self.aufruf("tag-summe", "--datum", "2026-12-20")[1])
         self.assertEqual((summe["kcal"], summe["proteinG"], summe["ohneKcal"], summe["ohneProtein"]), (0, 5, 1, 0))
 
 
-class G9UebersichtZumStichtag(Ordner):
+class UebersichtZumStichtag(Ordner):
     def seite(self, heute="2026-12-21"):
         code, aus, fehler = self.aufruf("uebersicht", "--heute", heute)
         self.assertEqual((code, fehler), (0, ""))
@@ -345,7 +347,7 @@ class G9UebersichtZumStichtag(Ordner):
         self.assertIn("Erster Klimmzug <span class=\"leise\">(offen)</span>", seite)
         self.assertNotIn("erreicht am", seite)
         self.assertNotIn("<h3>Bestwerte</h3>", seite)
-        # H4: Übungen mit letztesDatum nach dem Stichtag erscheinen nicht.
+        # Übungen mit letztesDatum nach dem Stichtag erscheinen nicht.
         self.assertNotIn("klimmzug", seite)
         self.assertNotIn("1×1", seite)
         self.assertIn("Schulter", seite)
@@ -369,7 +371,7 @@ class G9UebersichtZumStichtag(Ordner):
             self.assertIn(regel, seite)
 
 
-class G13UmplanenMittenInDerWoche(Ordner):
+class UmplanenMittenInDerWoche(Ordner):
     """Grenze je Tag: vor sperreSeit die Untergrenze, ab sperreSeit die Erhaltung (Datum aus JJJJ-KWnn.md)."""
 
     def woche_1800(self):
@@ -380,8 +382,8 @@ class G13UmplanenMittenInDerWoche(Ordner):
         return self.aufruf("plan-summe", f"essensplan/{name}")
 
     def gesperrt(self, sperre_seit, **mehr):
-        self.gesundheit({"untergrenzeKcal": 1700, "erhaltungKcalSchaetzung": 2206}, defizitGesperrt=True,
-                        sperreSeit=sperre_seit, **mehr)
+        self.gesundheit({"untergrenzeKcal": 1700, "erhaltungKcalSchaetzung": 2206, "zielKcal": 1800},
+                        defizitGesperrt=True, sperreSeit=sperre_seit, **mehr)
 
     def test_sperre_ab_donnerstag(self):
         # KW49 2026: Montag 30.11., Donnerstag 03.12.
@@ -447,12 +449,12 @@ class G13UmplanenMittenInDerWoche(Ordner):
                                                           "steht nur der Titel."))
 
 
-class G10Robust(Ordner):
+class Robust(Ordner):
     def test_sehr_lange_ganzzahl(self):
         self.schreibe("tracking.json", json.dumps(VORLAGE).replace('"gezaehlteEinheiten": 0',
                                                                    '"gezaehlteEinheiten": 1' + "0" * 4500))
         self.gesundheit()
-        code, aus, fehler = self.aufruf("check")
+        code, aus, fehler = self.aufruf("check", "--heute", HEUTE)
         self.assertEqual((code, aus, fehler), (1, "tracking.json lässt sich nicht parsen (Zeile ?). Datei reparieren.\n", ""))
         for befehl in (["lage"], ["tag-summe"], ["uebersicht"]):
             with self.subTest(befehl=befehl[0]):
@@ -464,7 +466,7 @@ class G10Robust(Ordner):
         for kg, erwartet in ((1e20, "Gewichtswerte außerhalb des darstellbaren Bereichs; Log prüfen."),
                              (82.0, '<polyline class="schnitt"')):
             with self.subTest(kg=kg):
-                self.tracking(gewichtLog=[gewicht(f"2026-12-{t}", kg) for t in (18, 19, 20)])
+                self.tracking(gewichtLog=[dict(gewicht(f"2026-12-{t}", kg), bestaetigt=True) for t in (18, 19, 20)])
                 code, aus, fehler = self.aufruf("uebersicht", "--heute", "2026-12-21")
                 self.assertEqual((code, fehler), (0, ""))
                 self.assertIn(erwartet, (self.ordner / "uebersicht.html").read_text(encoding="utf-8"))

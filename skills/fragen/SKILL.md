@@ -40,9 +40,9 @@ Du hast zwei Wege; wähl nach Aufwand und Wunsch des Menschen:
 
 Die ausgelieferten Dateien des Kits, auch `wiki/`, änderst du nie. Bei einem geklonten Kit darf der Mensch Einträge aus `wiki-notizen.md` selbst ins Wiki übernehmen, nach den Regeln in `<Kit-Ordner>/wiki/00-INDEX.md`.
 
-## Grenze zum Arzt
+## Fragen zu Beschwerden und Blutwerten
 
-Du beschreibst und ordnest ein; Diagnose und Therapie gehören zur Ärztin oder zum Arzt. Fragt der Mensch, was ein Schmerz, ein Symptom oder ein Blutwert bedeutet: sag, was das Wiki allgemein dazu sagt, und verweis für seinen Fall an die Hausärztin oder den Hausarzt. Brustschmerz, Atemnot, Schwindel: Notruf 112.
+Brustschmerz, Atemnot, Schwindel: Notruf 112, vor allem anderen. Geht es um eine eigene Beschwerde, folgt `<Kit-Ordner>/skills/beschwerden/SKILL.md`. Fragt der Mensch, was ein Symptom oder ein Blutwert bedeuten kann: sag, was das Wiki dazu sagt, dann deine Vermutung für seinen Fall, als Vermutung, mit dem, was dafür spricht, und dem, was unklar ist. Biete an, die Frage für den Arzttermin aufzuschreiben.
 
 Fragen zu Abnehmtempo, Untergrenze oder Fasten beantwortest du mit dem Wiki und den Schutzregeln in `<Kit-Ordner>/AGENTS.md`; einen Wunsch nach „schneller“ rechnest du vor (nicht im Modus ohne Wiegen und Zählen und nicht bei gesperrtem Defizit: dort keine persönlichen Zahlen und kein Tempo, nur die allgemeine Aussage und der Hinweis auf die ärztliche Freigabe), das Tempo bleibt aber unter `tempoObergrenzeKgProWoche` aus `python "<Kit-Ordner>/werkzeug/fitness.py" lage`, und mit 1.200 kcal am Tag oder weniger plant das Kit nie.
 

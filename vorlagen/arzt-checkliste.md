@@ -1,10 +1,10 @@
 # Fragen für den Arzttermin
 
-Die KI füllt diese Liste vor dem Termin gemeinsam mit dir aus: Platzhalter in `{{GROSSBUCHSTABEN}}` ersetzt sie durch deine Angaben, Zeilen, die nicht passen, streicht sie. Zeilen, die mit „(Nicht im Modus ohne Wiegen)“ beginnen, entfallen im Modus ohne Wiegen und Zählen immer; sonst entfernt die KI nur diese Markierung. Die Liste ersetzt keine Diagnose und keine ärztliche Beratung. Die ausgefüllte Fassung legt die KI als `arzt-checkliste.md` im Arbeitsordner an (von Git ausgeschlossen); diese Vorlage bleibt unverändert.
+Die KI füllt diese Liste vor dem Termin gemeinsam mit dir aus: Platzhalter in `{{GROSSBUCHSTABEN}}` ersetzt sie durch deine Angaben, Zeilen, die nicht passen, streicht sie. Zeilen, die mit „(Nicht im Modus ohne Wiegen)“ beginnen, entfallen im Modus ohne Wiegen und Zählen immer; sonst entfernt die KI nur diese Markierung. Die ausgefüllte Fassung legt die KI als `arzt-checkliste.md` im Arbeitsordner an (von Git ausgeschlossen); diese Vorlage bleibt unverändert.
 
 Stand: {{DATUM}}
 
-Zweck: eine Gesprächsliste, damit im Termin nichts untergeht. Keine Diagnose und kein Wunschlabor: Welche Werte sinnvoll sind, was die Kasse zahlt und wie ein Befund zu lesen ist, entscheidet die Praxis. Für das Training muss keiner dieser Werte vorher vorliegen.
+Zweck: eine Gesprächsliste, damit im Termin nichts untergeht. Welche Werte sinnvoll sind, was die Kasse zahlt und wie ein Befund zu lesen ist, entscheidet die Praxis. Willst du ihr auch den Verlauf einer Beschwerde oder deine Trainings- und Messwerte zeigen, schreibt die KI dir dazu eine Zusammenfassung (Vorlage `arzt-zusammenfassung.md`). Für das Training muss keiner dieser Werte vorher vorliegen.
 
 ## 1. Beim Anruf klären
 
@@ -45,7 +45,7 @@ Nicht alle gehören zum Check-up. Frag, welche die Praxis bei dir für sinnvoll 
 | TSH | {{ANLASS}} |
 | Zink, ggf. Kupfer; Vitamin D (25-OH) | {{ANLASS}} |
 | Blutdruck und Ruhepuls | Grundlage |
-| Urinstatus | einmalige Kontrolle statt eigenem Tracking |
+| Urinstatus | {{ANLASS}} |
 
 ## 5. Ansprechen, wenn Zeit ist
 
@@ -60,4 +60,4 @@ Für diesen Zweck ist die Praxis die bessere Wahl: Sie wählt die passenden Wert
 
 ## 7. Danach
 
-Den Befund mitnehmen (Ausdruck oder PDF) und der KI die Werte sagen. Sie trägt sie ein und geht damit die Supplements durch. Auffällige Werte bespricht der Arzt mit dir, nicht die KI.
+Den Befund mitnehmen (Ausdruck oder PDF) und der KI die Werte sagen. Sie trägt sie ein, geht damit die Supplements durch und sagt dir, was sie vermutet und was sie nicht weiß. Was ein auffälliger Wert für dich bedeutet, klärst du mit der Praxis.

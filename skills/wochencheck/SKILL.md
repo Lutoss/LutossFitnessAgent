@@ -31,7 +31,7 @@ Höchstens zehn Zeilen, in dieser Reihenfolge; leere Punkte lässt du weg:
 2. Gewicht: Schnitt dieser Woche gegen den der Woche davor aus `wochenSchnitteKg`, ein Vergleich nur mit zwei gültigen Schnitten. Ohne gültigen Schnitt (weniger als drei Werte): wie viele Werte da sind.
 3. Phase B mit Defizit (nicht während `erhaltungspause`): Tempo gegen `ernaehrung.tempoKgProWoche` und `tempoObergrenzeKgProWoche`. Zwei Wochen flach (Regel in `<Kit-Ordner>/skills/essensplan/SKILL.md`, „Anpassen“) oder zu schnell → Hinweis auf eine Anpassung.
 4. Steigerungen: Übungen mit schwererer Stufe oder mehr Wiederholungen.
-5. Offene Beschwerden und welche Übungen dafür ausfallen.
+5. Offene Beschwerden, wie sie sich entwickelt haben (`verlauf`) und welche Übungen dafür ausfallen; ist eine Nachfrage fällig (`beschwerdenNachfragen` in `lage`), stell sie.
 6. Essensplan: Abweichungen, wenn sie sich an einem Tag oder Gericht häufen.
 7. Meilensteine der Woche, offene Messung (Taille einmal im Monat); im Modus ohne Wiegen nur Trainingsmeilensteine.
 8. **Nächster Fokus:** eine Sache, konkret und machbar.
@@ -40,12 +40,12 @@ Bewerte nüchtern. Eine schwache Woche bekommt einen Satz Stand und den nächste
 
 Beispiel:
 
-> Woche KW 51 (15.12. bis 21.12.): 2 von 2 Einheiten (A Standard, B Kurz), dazu ein Mini.
+> Woche KW 51 (14.12. bis 20.12.): 2 von 2 Einheiten (A Standard, B Kurz), dazu ein Mini.
 > Gewicht: Schnitt 87,9 kg, Woche davor 88,3 kg (−0,4 kg), im vereinbarten Tempo.
 > Steigerungen: Liegestütz 3×10 → 3×11, Goblet Squat eine Stufe hoch (3 s Ablassen).
 > Offen: Handgelenk seit 17.12.; Liegestütz fällt aus, bis du Entwarnung gibst oder eine Ersatzbewegung schmerzfrei ausprobiert hast.
 > Essensplan: 2 Abweichungen, beide am Freitag.
-> Taille zuletzt am 01.12. gemessen, diese Woche fällig.
+> Taille zuletzt am 18.11. gemessen, diese Woche fällig.
 > Nächster Fokus: Freitag einfacher planen, z. B. Bowl statt Kochen.
 
 Unter die zehn Zeilen setzt du ein Angebot: „Willst du die Übersicht als Seite sehen?“ Bei ja: `python "<Kit-Ordner>/werkzeug/fitness.py" uebersicht` im Arbeitsordner, ohne weitere Schalter (für eine vergangene Woche `--heute` auf deren Sonntag); das Werkzeug schreibt immer `uebersicht.html` in den Arbeitsordner und nennt den Pfad. Zeig die Datei oder nenn den Pfad. Sie enthält persönliche Werte und bleibt eine lokale Datei.

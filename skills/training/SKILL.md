@@ -13,20 +13,20 @@ Grundlage: `PLAN.md` (Begriffe, Einheiten, „Welche Einheit heute“, Einstiegs
 
 Steht in der Nachricht Brustschmerz, Atemnot, Schwindel oder ein akuter Schmerz, antwortest du darauf, bevor du `lage` aufrufst, eine offene Ansage klärst oder Dateien liest, die du dafür nicht brauchst:
 - Brustschmerz, Atemnot oder Schwindel: Training sofort abbrechen lassen und an den Notruf 112 verweisen.
-- Akuter Schmerz in einer Übung: diese Übung beenden. Danach loggen (`<Kit-Ordner>/skills/loggen/SKILL.md`) und den Rest der Einheit ohne den betroffenen Bereich.
+- Akuter Schmerz in einer Übung: diese Übung beenden, dann `<Kit-Ordner>/skills/beschwerden/SKILL.md`; der Rest der Einheit geht nur ohne den betroffenen Bereich weiter.
 
 ## Vor jeder Ansage
 
 1. `python "<Kit-Ordner>/werkzeug/fitness.py" lage`. Daraus die Lage-Zeile: Tage seit der letzten gezählten Einheit, Woche x/Mindestziel.
 2. Steht `offeneAnsage` aus einem früheren Tag da, oder ist sie seit einem neuen Gesundheitsumstand ungeklärt (`<Kit-Ordner>/skills/loggen/SKILL.md`), kläre sie zuerst: „Am <Datum> stand Basis A an; hast du die gemacht?“ Fand sie statt: nach den Angaben des Menschen loggen (unten). Fand sie nicht statt oder weiß er es nicht mehr: `offeneAnsage` auf `null`. Warum: Sonst wird eine geplante Einheit stillschweigend zum Log.
-3. Offene Einträge in `beschwerdeLog` und Übungen mit `bewertung: "ungern"` merken; sie bestimmen Schritt 2 der Auswahl.
+3. Offene Einträge in `beschwerdeLog` und Übungen mit `bewertung: "ungern"` merken; sie bestimmen Schritt 2 der Auswahl. Nennt der Mensch dabei Muskelkater, ein Ziehen oder einen Schmerz, zuerst `<Kit-Ordner>/skills/beschwerden/SKILL.md`, dann die Ansage. Steht etwas in `beschwerdenNachfragen`, frag vor der Ansage nach.
 4. Trainingsrahmen: Ist das Defizit gesperrt (Definition in `<Kit-Ordner>/AGENTS.md`) oder `gesundheit.keinWiegen` nicht genau `false`, lies `gesundheit.trainingsRahmen`. Ist er `null` oder leer: keine Ansage, kein Test, sondern frag, was dem Menschen erlaubt ist, trag es in seinen Worten ein und sag erst dann an. Steht er da, wählst du nur Übungen und Belastungen in diesem Rahmen; passt eine Übung nicht sicher hinein, fällt sie aus.
 
 ## Einheit ansagen
 
 Wähl Form und Länge nach `PLAN.md`, „Welche Einheit heute“, Schritt 1, dann jede Übung nach Schritt 2. Stufe und Soll je Übung kommen aus `uebungen.<id>.naechsterSchritt`; fehlt die id noch, unterste Stufe mit der unteren Zahl der Dosis.
 
-**Beschwerde offen:** Der betroffene Bereich (auch ein Warmup-Teil, ids in `PLAN.md`) fällt aus. Eine Ersatzübung sagst du nur an, wenn der Mensch die Ersatzbewegung vorher ausprobiert und als schmerzfrei bestätigt hat; frag dafür vor der Ansage nach. Bleiben weniger als zwei Übungen im Hauptteil, sag eine Mini an.
+**Beschwerde offen:** Alles, was in `betrifft` steht (auch ein Warmup-Teil, ids in `PLAN.md`), fällt aus; bei `["keine"]` gilt, was im Eintrag vereinbart ist, etwa leichter bei Muskelkater. Eine Ersatzübung sagst du nur an, wenn der Mensch die Ersatzbewegung vorher ausprobiert und als schmerzfrei bestätigt hat; frag dafür vor der Ansage nach. Bleiben weniger als zwei Übungen im Hauptteil, sag eine Mini an; geht auch die nicht, fällt das Training heute aus.
 
 **Variante ohne Dosis** (erste Einheit in einer neuen Stufe, etwa Liegestütz Hände erhöht oder Band-Klimmzug): Die Übung beginnt mit einem Probesatz (Begriff in `PLAN.md`). Sag: „Schick mir nach dem Probesatz die Übung und die Zahl, z. B. ‚Liegestütz 12‘, dann sage ich dir die Sätze an.“ Eine nackte Zahl ohne Übung ist in dieser Lage kein Körpergewicht und kein Probesatz: frag nach, wofür sie steht. Die feste Dosis ist zwei Drittel davon, gerundet. Meldet sich der Mensch erst nach dem Training, loggst du den Probesatz als Ergebnis und die Dosis steht für das nächste Mal fest.
 
@@ -55,7 +55,7 @@ Beispiel:
 
 Sofort nach der Ansage `offeneAnsage` schreiben: `{ "datum", "basis", "laenge", "uebungen": [ { "id", "stufe", "soll" } ] }`. Das ist ein Plan, kein Log; `lastUpdated` setzen, `python "<Kit-Ordner>/werkzeug/fitness.py" check`.
 
-**Einstiegstest:** Stationen und Test-IDs aus `PLAN.md`, „Einstiegstest“; `basis: null`, `laenge: "Test"`. Vor den Stationen an der Stange fragst du, ob die Prüfung erledigt ist und die Stange nicht nachgab (Regel **Stange** oben); sonst entfallen alle Stationen an der Stange. Sag dazu: je ein Versuch bis zum sauberen Ende (Begriff in `PLAN.md`), zwei Minuten Pause, jede Zahl notieren.
+**Einstiegstest:** Stationen und Test-IDs aus `PLAN.md`, „Einstiegstest“; `basis: null`, `laenge: "Test"`. Vor den Stationen an der Stange fragst du, ob die Prüfung erledigt ist und die Stange nicht nachgab (Regel **Stange** oben); sonst entfallen alle Stationen an der Stange. Bleibt nur eine Station übrig, ist es eine Mini und kein Test: `zaehler.einstiegstest` bleibt `null`, und der Test folgt, sobald mindestens zwei Stationen gehen. Sag dazu: je ein Versuch bis zum sauberen Ende (Begriff in `PLAN.md`), zwei Minuten Pause, jede Zahl notieren.
 
 **Mini:** `basis: null`, `laenge: "Mini"`; Hängen unter der id `haengen`.
 
@@ -66,16 +66,16 @@ Fehlt `offeneAnsage`, frag nach, was der Mensch gemacht hat. Sonst:
 1. Eintrag in `trainingLog` aus Ansage und Rückmeldung: `ergebnis` je Übung. „Alles geschafft“ heißt: jedes Soll erfüllt, das Ergebnis ist das Soll. `minuten` bleibt `null`, wenn er keine Dauer nennt. `notiz` = Rückmeldung roh, immer geschrieben (ohne Worte des Menschen `""`). Wurden weniger als zwei Übungen des Hauptteils ausgeführt, wird die Einheit als `laenge: "Mini"` mit `basis: null` geloggt.
 2. `offeneAnsage` auf `null`.
 3. Je Übung `uebungen.<id>` nachziehen: `bereich`, `stufe`, `letztesErgebnis`, `letztesDatum`, `naechsterSchritt` nach der Steigerungsregel, `bewertung` und `notiz`, wenn er etwas sagt.
-4. Gezählte Einheit (Test, Kurz, Standard, Lang): `zaehler.gezaehlteEinheiten` +1, `naechsteBasis` auf die andere Basis; nach dem Test auf "A". Mini ändert beides nicht.
+4. Gezählte Einheit (Test, Kurz, Standard, Lang mit mindestens zwei verschiedenen Übungen des Hauptteils): `zaehler.gezaehlteEinheiten` +1, `naechsteBasis` auf die andere Basis; nach dem Test auf "A". Mini ändert beides nicht.
 5. `lastUpdated`, `python "<Kit-Ordner>/werkzeug/fitness.py" check`, dann `python "<Kit-Ordner>/werkzeug/fitness.py" lage` für die Antwort.
 
 **Steigerungsregel** (`PLAN.md`, „Steigern“): obere Grenze in allen Sätzen sauber → nächste Stufe mit der unteren Zahl. Soll geschafft, Grenze noch nicht → ein bis zwei Wiederholungen oder fünf Sekunden mehr. Soll verfehlt → gleiche Dosis noch einmal. Zwei spürbar schwächere Einheiten in Folge → eine Woche mit zwei statt drei Sätzen vorschlagen.
 
 Antwort: Woche x/Mindestziel und je Übung, was beim nächsten Mal mehr oder eine Stufe schwerer wird. Beispiel:
 
-> Geloggt, Woche 2/2. Nächstes Mal: Liegestütz 3×10, Rudern 3×9, Goblet Squat Stufe hoch auf 3 s Ablassen, 3×10.
+> Geloggt, Woche 2/2. Nächstes Mal: Liegestütz bleibt bei 3×9, weil im letzten Satz zwei fehlten. Rudern 3×9, Goblet Squat 3×11, Reverse Crunch 3×11. Negativ-Klimmzug 3×3.
 
-Korrigiert der Mensch eine schon geloggte Einheit, änderst du den Eintrag, ohne noch einmal zu zählen.
+Korrigiert der Mensch eine schon geloggte Einheit, änderst du den Eintrag, ohne noch einmal zu zählen. Eine zweite gezählte Einheit am selben Tag meldet `check`: Frag, ob es wirklich zwei waren; dann bekommt die zweite `"bestaetigt": true`, sonst löschst du die doppelte und ziehst den Zähler nach.
 
 ## Einstiegstest-Ergebnisse
 

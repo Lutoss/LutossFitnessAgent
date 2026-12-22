@@ -15,13 +15,16 @@ Ist `gesundheit.keinWiegen` nicht genau `false`, gilt nur dieser Abschnitt, auch
 
 ## 1. Sperre prüfen, jedes Mal
 
-Vor jeder Planung, jeder Mengenänderung und jedem Wiederanlauf liest du `gesundheit` in `profile.json`. **Gesperrt** heißt: `defizitGesperrt` ist nicht genau `false`, und `arztFreigabeDefizit` ist keine gültige Freigabe. Gültig ist sie nur als `{ "datum", "rahmen", "erlaubtDefizit": true }` mit `erlaubtDefizit` genau `true`, nicht leerem `rahmen` und einem `datum`, das nicht nach heute und nicht vor `sperreSeit` liegt. Das Freitextfeld `arztFreigabe` hebt keine Sperre auf. Dann wähl den Ablauf:
+Vor jeder Planung, auch jeder Folgewoche, jeder Mengenänderung und jedem Wiederanlauf liest du `gesundheit` in `profile.json`. **Gesperrt** heißt: `defizitGesperrt` ist nicht genau `false`, und `arztFreigabeDefizit` ist keine gültige Freigabe. Gültig ist sie nur als `{ "datum", "rahmen", "erlaubtDefizit": true }` mit `erlaubtDefizit` genau `true`, nicht leerem `rahmen` und einem `datum`, das nicht nach heute und nicht vor `sperreSeit` liegt. Das Freitextfeld `arztFreigabe` hebt keine Sperre auf. Dann wähl den Ablauf:
+
+Die erste passende Zeile gilt:
 
 | Lage | Ablauf |
 |---|---|
-| gesperrt | (b) Erhaltung |
-| nicht gesperrt, `lage` zeigt `siebenTageSchnittKg: null` | (c) Entwurf ohne Mengen |
-| nicht gesperrt, Schnitt vorhanden | (a) Defizit |
+| `phase.B.start` in `tracking.json` ist gesetzt: Es gab schon einen Plan mit Zahlen | (d) Folgewoche |
+| erster Plan, gesperrt | (b) Erhaltung |
+| erster Plan, nicht gesperrt, `lage` zeigt `siebenTageSchnittKg: null` | (c) Entwurf ohne Mengen |
+| erster Plan, nicht gesperrt, Schnitt vorhanden | (a) Defizit |
 
 ## 2. Erhaltung schätzen
 
@@ -29,7 +32,7 @@ Vor jeder Planung, jeder Mengenänderung und jedem Wiederanlauf liest du `gesund
 
 Sonst rechne genau nach dem Abschnitt „Erhaltungsbedarf schätzen“ in `<Kit-Ordner>/wiki/fettabbau-und-protein.md` (Formel, Stufe, Sonderfälle stehen dort; den Zuschlag für Sport gibt es nur bei der Häufigkeit und Dauer, die das Wiki nennt). Fehlt eine der dort verlangten Angaben in `person` oder `alltag.bewegungImAlltag` (Bewegung in Beruf und Alltag, Sport: wie oft pro Woche, wie lange je Einheit), frag danach. Zeig den Rechenweg Schritt für Schritt mit den eingesetzten Werten und nenn das Ergebnis ausdrücklich als Schätzung mit dem Unsicherheitsbereich aus dem Wiki; trag es in `ernaehrung.erhaltungKcalSchaetzung` ein. Nach zwei bis drei Wochen korrigierst du die Schätzung am Sieben-Tage-Schnitt, nach der Regel im Wiki.
 
-## 3. Die drei Abläufe
+## 3. Die vier Abläufe
 
 In jedem Ablauf zuerst: Fehlt `mahlzeiten.md` im Arbeitsordner, Kopie von `<Kit-Ordner>/vorlagen/mahlzeiten.md` anlegen und die Beispielbausteine mit dem Menschen durch seine Lebensmittel ersetzen.
 
@@ -38,11 +41,19 @@ In jedem Ablauf zuerst: Fehlt `mahlzeiten.md` im Arbeitsordner, Kopie von `<Kit-
 2. Mit dem Menschen festlegen, jede Zahl mit Herkunft: `ernaehrung.tempoKgProWoche` (höchstens `ziel.tempo` und höchstens `tempoObergrenzeKgProWoche` aus `python "<Kit-Ordner>/werkzeug/fitness.py" lage`), `ernaehrung.proteinG` (Abschnitt „Protein im Defizit“ im Wiki), `ernaehrung.zielKcal` (aus Erhaltung und Tempo, nie unter `untergrenzeKcal`). Fehlt `untergrenzeKcal`: erst festlegen wie in `<Kit-Ordner>/skills/start/SKILL.md`, Schritt 7; sie liegt immer über 1.200 kcal, auch auf Wunsch.
 3. Beschluss in `beschluesse.md` (Tempo, Protein, Ziel-kcal, Warum), Werte in `profile.json`.
 4. Wochenplan bauen (Abschnitt 4), `plan-summe` bestehen lassen.
-5. Erst danach: `phase.aktuell: "B"`, `phase.B.start` = erster Tag des Plans (die Phase eines Tages liest jeder Skill aus `lage`, Felder `phase` und `erhaltungspause`, nie aus `phase.aktuell`; so gilt B erst ab dem Starttag), Meilenstein `essensplanGestartet`, `lastUpdated`, `python "<Kit-Ordner>/werkzeug/fitness.py" check`.
+5. Erst danach und nur dieses eine Mal: `phase.aktuell: "B"`, `phase.B.start` = erster Tag des Plans (die Phase eines Tages liest jeder Skill aus `lage`, Felder `phase` und `erhaltungspause`, nie aus `phase.aktuell`; so gilt B erst ab dem Starttag), Meilenstein `essensplanGestartet`, `lastUpdated`, `python "<Kit-Ordner>/werkzeug/fitness.py" check`.
 
-**(b) Erhaltung bei Sperre**: Nur auf Wunsch des Menschen. Erhaltung schätzen, Plan mit `zielKcal` = `erhaltungKcalSchaetzung` bauen; `plan-summe` prüft bei Sperre selbst gegen die Erhaltung und sagt das in der ersten Zeile. Besteht der Plan: `phase.aktuell: "B"`, `phase.B.start` = erster Tag des Plans, in `phase.B.erhaltungspausen` `{ "von": <phase.B.start>, "bis": null }`, Meilenstein `essensplanGestartet`, `check`. Phase B heißt nur: Ein Essensplan mit Zahlen läuft. Kein Tempo, keine Verkleinerung. Ein Defizit erst mit gültiger Freigabe (Abschnitt 1), dann in deren Rahmen (Beschluss); dann setzt du `bis` der offenen Pause auf den Vortag des ersten Defizittags.
+**(b) Erhaltung bei Sperre**: Nur auf Wunsch des Menschen. Erhaltung schätzen, Plan mit `zielKcal` = `erhaltungKcalSchaetzung` bauen; `plan-summe` prüft bei Sperre selbst gegen die Erhaltung und sagt das in der ersten Zeile. Besteht der Plan, einmalig: `phase.aktuell: "B"`, `phase.B.start` = erster Tag des Plans, in `phase.B.erhaltungspausen` `{ "von": <phase.B.start>, "bis": null }`, Meilenstein `essensplanGestartet`, `check`. Phase B heißt nur: Ein Essensplan mit Zahlen läuft. Kein Tempo, keine Verkleinerung. Ein Defizit erst mit gültiger Freigabe (Abschnitt 1), dann in deren Rahmen über Ablauf (d).
 
 **(c) Entwurf ohne Mengen**: Weniger als drei Gewichtswerte in sieben Tagen. Phase bleibt "A". Sag, wie viele Werte fehlen. Nur in der Antwort, nicht als Plandatei: welche Gerichte an welchem Tag, welche Bausteine aus `mahlzeiten.md`, vorläufige Einkaufsliste ohne Mengen. Kein `plan-summe`, keine kcal. Nach dem dritten Wert weiter mit (a).
+
+**(d) Folgewoche** („Plan für nächste Woche“, und jeder weitere Plan nach dem ersten, auch nach einer Lücke oder nach der Rückkehr aus dem Schutz)
+1. `phase.B.start` und der Meilenstein `essensplanGestartet` bleiben, wie sie sind; `phase.B.start` ist der Beginn des allerersten Plans, und an ihm hängt die Acht-Wochen-Zählung. Warum: Wandert der Start mit, fällt `lage` auf Phase A zurück, und die Pause ist nie fällig.
+2. Art der Woche: Gesperrt oder offene Pause (`bis: null`) → Erhaltung, und es kommt keine zweite Pause dazu. Sonst Defizit mit den Werten aus `profile.json`. Endet eine Pause, bekommt sie vorher `bis` = Vortag des ersten Defizittags.
+3. Fehlt `zielKcal`, `proteinG` oder `tempoKgProWoche` (etwa nach der Rückkehr aus dem Schutz), legst du sie fest wie in (a), Schritte 1 bis 3; dafür braucht es einen Schnitt in `lage`. Sonst bleiben die Werte.
+4. `lage` ansehen: Ist eine Anpassung (Abschnitt 6) oder eine Pause (Abschnitt 7) fällig, schlag sie jetzt vor. Ohne gültigen Schnitt bleiben die Mengen wie in der letzten Woche, und du sagst das; der Plan fällt deswegen nicht aus.
+5. Frag in einem Satz, was letzte Woche gut lief oder störte und welche Vorräte da sind; häufen sich Abweichungen in `essenLog`, änderst du diese Stelle.
+6. Neue Datei für die neue Kalenderwoche nach Abschnitt 4, `plan-summe`, `lastUpdated`, `check`.
 
 ## 4. Wochenplan bauen
 
@@ -72,13 +83,13 @@ Zubereitung: Hähnchen in Streifen braten, Reis kochen; Mittag für Mo bis Mi am
 - Zusammensetzen aus `mahlzeiten.md`, gerechnet wird je Zutat. Kriterien aus `ernaehrung.kriterien`, `magIch`, `magIchNicht`, `unvertraeglich`, `zubereitung`, `essensfenster`.
 - **Quelle je Zutat**, in dieser Reihenfolge: `Etikett`, `Mensch` (er hat den Wert genannt), `Open Food Facts` (nur der Produktname geht in die Abfrage), sonst `geschätzt`. Warum: Eine Schätzung, die wie ein Etikettwert aussieht, verschiebt die Summe, ohne dass es jemand merkt.
 - **Freiere Mahlzeit:** `ernaehrung.freiereMahlzeitProWoche` Mal pro Woche eine Zeile, deren Zutat-Zelle wörtlich `Freiere Mahlzeit` enthält, ohne Fettdruck oder andere Auszeichnung, Quelle `geschätzt`, z. B. `| Freiere Mahlzeit (Abend, Pizza) | 1 Pizza | 700 | 28 | geschätzt |`. Schätze vorsichtig niedrig, nicht hoch: Für die Untergrenze zählt sie höchstens mit 800 kcal, und der Rest des Tages muss den Tag trotzdem über die Grenze bringen. Warum: Eine hohe Schätzung täuscht eine Zufuhr vor, die vielleicht nie stattfand. Jede andere einzelne Zeile über 1.500 kcal ist ein Befund: aufteilen oder, wenn sie es ist, als Freiere Mahlzeit kennzeichnen.
-- Jeder Tag liegt auf oder über der Untergrenze, auch nach einer Verkleinerung.
+- Jeder Tag liegt auf oder über der Untergrenze, auch nach einer Verkleinerung, und nah am Ziel: `plan-summe` meldet einen Tag, der mehr als 15 % darüber liegt, und eine Woche, die im Mittel mehr als 5 % darüber liegt. Will der Mensch mehr essen, ändert er das Ziel (Beschluss), nicht die Prüfung.
 
 **Startwoche:** Der Plan beginnt am ersten Tag, für den die Zutaten da sind: am Tag nach dem Einkauf oder früher mit Vorräten, die der Mensch ausdrücklich nennt. Frag danach, wenn Einkaufstag (`einkauf.rhythmus`) und Starttag auseinanderliegen.
 
 **Umplanen mitten in der Woche** (Sperre, Tausch, Abweichung): Die Datei bleibt eine Woche; vergangene Tage bleiben stehen, wie sie waren, der heutige Tag und die folgenden ändern sich. `plan-summe` prüft jeden Tag gegen die Grenze, die an seinem Datum galt (vor `sperreSeit` bzw. vor dem `von` einer Pause die Untergrenze, ab dann die Erhaltung), und nennt sie je Tag; vergangene Tage bestehen deshalb. Meldet es trotzdem einen Befund an einem vergangenen Tag, änderst du den Tag nicht, sagst in einem Satz, dass er vor der Umstellung geplant war, und meldest den Befund als möglichen Werkzeugfehler; alle Tage ab heute müssen bestehen.
 
-**Einkaufsliste** unter `## Einkaufsliste`: je Produkt eine Listenzeile `- Produkt: Menge`, alle Zutaten zusammengefasst, Mengen in Packungen gerundet, keine Tabelle. Bei zweiwöchigem Einkauf gilt sie für zwei Pläne. Markt, Preis und Angebotsende hängt `<Kit-Ordner>/skills/angebote/SKILL.md` an (`- Haferflocken: 2 × 500 g; Markt A; 0,89 €; Angebot bis 09.01.`).
+**Einkaufsliste** unter `## Einkaufsliste`, Pflicht in jeder Datei: je Produkt eine Listenzeile `- Produkt: Menge`, alle Zutaten zusammengefasst, Mengen in Packungen gerundet, keine Tabelle. Bei zweiwöchigem Einkauf gilt sie für zwei Pläne. Markt, Preis und Angebotsende hängt `<Kit-Ordner>/skills/angebote/SKILL.md` an (`- Haferflocken: 2 × 500 g; Markt A; 0,89 €; Angebot bis 09.01.`).
 
 ## 5. Nachrechnen und zeigen
 
@@ -98,14 +109,14 @@ Bei jeder Mengenänderung: Sperre prüfen (Abschnitt 1), Tempo gegen `tempoOberg
 
 ## 7. Pause auf Erhaltung
 
-Etwa acht Wochen nach `phase.B.start`, oder nach dem `bis` der letzten Pause in `phase.B.erhaltungspausen`, schlägst du eine Woche auf Erhaltung vor: Plan mit `erhaltungKcalSchaetzung` statt `zielKcal`, sonst gleich gebaut. Sagt der Mensch ja, hängst du `{ "von": "<Montag der Woche>", "bis": null }` an `phase.B.erhaltungspausen` an; nach der Woche setzt du `bis` auf ihren Sonntag und planst wieder mit dem Defizit. Die nächste Acht-Wochen-Zählung startet an diesem `bis`.
+Etwa acht Wochen nach `phase.B.start`, oder nach dem `bis` der letzten Pause in `phase.B.erhaltungspausen`, schlägst du eine Woche auf Erhaltung vor: Plan mit `erhaltungKcalSchaetzung` statt `zielKcal`, sonst gleich gebaut. Sagt der Mensch ja und ist keine Pause offen, hängst du `{ "von": "<Montag der Woche>", "bis": null }` an `phase.B.erhaltungspausen` an; nach der Woche setzt du `bis` auf ihren Sonntag und planst wieder mit dem Defizit. Die nächste Acht-Wochen-Zählung startet an diesem `bis`.
 
 ## 8. Später gemeldeter Ausschlussgrund
 
 Nennt der Mensch einen Grund aus der Liste in `<Kit-Ordner>/AGENTS.md` (Schutzregeln), in dieser Reihenfolge:
-1. Schutz sichern wie in `<Kit-Ordner>/skills/loggen/SKILL.md`, Eingabe „Neuer Gesundheitsumstand“ (`defizitGesperrt: true`, `sperreSeit` = heute, alte Freigabe nach `hinweise`, Rahmen neu klären). Eine alte Freigabe gilt nie für einen neuen Grund.
+1. Schutz sichern wie in `<Kit-Ordner>/skills/loggen/SKILL.md`, Eingabe „Neuer Gesundheitsumstand“ (`defizitGesperrt: true`, `sperreSeit` = heute, alte Freigabe nach `hinweise`, `zielKcal` und `tempoKgProWoche` auf `null`, Rahmen neu klären). Eine alte Freigabe gilt nie für einen neuen Grund.
 2. Ist `keinWiegen` nicht genau `false`: hier enden, ab dann gilt Abschnitt 0; die bisherigen Logs und Dateien bleiben erhalten.
-3. Sonst, wenn `lage` `phase: "B"` zeigt: Erhaltungspause ab heute. Ist schon eine offene Pause da (`bis: null`), bleibt sie die eine Pause; sonst `{ "von": heute, "bis": null }` anhängen, nie eine zweite offene. `phase.B.start` bleibt. Heute und die folgenden Tage auf Erhaltung umplanen (Ablauf (b), Regel „Umplanen mitten in der Woche“), vergangene Tage unverändert, Beschluss in `beschluesse.md`. Die Pause endet erst mit einer neuen gültigen Freigabe.
+3. Sonst, wenn `lage` `phase: "B"` zeigt: Erhaltungspause ab heute. Ist schon eine offene Pause da (`bis: null`), bleibt sie die eine Pause; sonst `{ "von": heute, "bis": null }` anhängen, nie eine zweite offene. `phase.B.start` bleibt. Erhaltung schätzen, falls sie fehlt (Abschnitt 2), `zielKcal` darauf setzen, heute und die folgenden Tage auf Erhaltung umplanen (Regel „Umplanen mitten in der Woche“), vergangene Tage unverändert, Beschluss in `beschluesse.md`. Die Pause endet erst mit einer neuen gültigen Freigabe.
 
 ## Abweichungen
 
