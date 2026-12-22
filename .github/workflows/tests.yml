@@ -15,7 +15,7 @@ jobs:
         os: [ubuntu-latest, windows-latest, macos-latest]
         python: ["3.13"]
         include:
-          - os: ubuntu-latest
+          - os: ubuntu-24.04  # für neuere Ubuntu-Versionen bietet setup-python kein 3.9 an
             python: "3.9"
           - os: windows-latest
             python: "3.9"

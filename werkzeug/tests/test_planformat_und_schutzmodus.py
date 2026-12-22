@@ -5,6 +5,7 @@ Aufruf als Unterprozess wie ein Nutzer; alle Testdaten sind erfunden.
 
 import copy
 import json
+import sys
 import unittest
 
 from test_fitness import (HEUTE, SCHLUSS_BEFUND, TAGE, VORLAGE, Ordner, aufruf, essen, gewicht, ohne_nan, tag,
@@ -455,6 +456,13 @@ class Robust(Ordner):
                                                                    '"gezaehlteEinheiten": 1' + "0" * 4500))
         self.gesundheit()
         code, aus, fehler = self.aufruf("check", "--heute", HEUTE)
+        if not getattr(sys, "get_int_max_str_digits", int)():  # vor Python 3.9.14 liest json auch solche Zahlen
+            self.assertEqual((code, aus, fehler), (1, "zaehler.gezaehlteEinheiten stimmt nicht mit trainingLog überein: "
+                                                      "laut Log 0. Zähler korrigieren.\n", ""))
+            for befehl in (["lage"], ["tag-summe"], ["uebersicht"]):
+                with self.subTest(befehl=befehl[0]):
+                    self.assertEqual(self.aufruf(*befehl)[::2], (0, ""))
+            return
         self.assertEqual((code, aus, fehler), (1, "tracking.json lässt sich nicht parsen (Zeile ?). Datei reparieren.\n", ""))
         for befehl in (["lage"], ["tag-summe"], ["uebersicht"]):
             with self.subTest(befehl=befehl[0]):
