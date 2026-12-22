@@ -6,6 +6,7 @@ Alle Testdaten sind erfunden und liegen in temporären Ordnern. Die Tests mit
 
 import copy
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -656,7 +657,9 @@ class ArbeitsordnerTests(Ordner):
         leer = Path(self._tmp.name) / "leer"
         leer.mkdir()
         code, _, fehler = aufruf("tag-summe", cwd=leer)
-        self.assertEqual((code, fehler), (2, f"tracking.json fehlt in {leer}. Ordner prüfen oder --ordner angeben.\n"))
+        # samefile statt Textvergleich: macOS nennt den echten Pfad (/private/var statt /var)
+        ort = re.fullmatch(r"tracking\.json fehlt in (.+)\. Ordner prüfen oder --ordner angeben\.\n", fehler)
+        self.assertTrue(code == 2 and ort and Path(ort[1]).samefile(leer), (code, fehler))
 
 
 # ---------------------------------------------------------------- uebersicht
