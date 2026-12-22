@@ -12,6 +12,7 @@ Stand: 2026-12-22. Nachschlagewerk für den Menschen und die KI dieses Kits. Hie
 | [fettabbau-und-protein.md](fettabbau-und-protein.md) | Wie schnell abnehmen, ohne Muskeln zu verlieren, wie viel Protein braucht es dafür, wie schätzt man den Erhaltungsbedarf, und wo liegen die Grenzen des Kits? |
 | [supplements.md](supplements.md) | Was ist zu häufig genommenen Supplements belegt, in welcher Dosis, mit welchen Grenzen? |
 | [kleine-beschwerden.md](kleine-beschwerden.md) | Was hilft bei Muskelkater, einer leichten Zerrung und kleinen Schmerzen, wie passt man das Training an, und ab wann ist ein Arztbesuch sinnvoll? |
+| [befunde-und-blutwerte.md](befunde-und-blutwerte.md) | Was können Blutwerte und bekannte Gesundheitsprobleme für Training, Essen und Supplements heißen, und was gehört in die Praxis? |
 
 ## Seitenformat
 

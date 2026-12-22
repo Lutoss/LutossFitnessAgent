@@ -11,7 +11,7 @@ Ein Wochenplan ist fertig, wenn `python "<Kit-Ordner>/werkzeug/fitness.py" plan-
 
 ## 0. Vorrang: Modus ohne Wiegen und Zählen
 
-Ist `gesundheit.keinWiegen` nicht genau `false`, gilt nur dieser Abschnitt, auch wenn noch eine alte Plandatei mit Zahlen im Ordner liegt (sie bleibt liegen, du nutzt und zeigst sie nicht): Ideen für Mahlzeiten ohne Zahlen, in der Antwort, passend zu `ernaehrung.kriterien`, `magIch` und `unvertraeglich`, auf Wunsch mit Einkaufsliste ohne Mengen. Zeigt `lage` `essenOhneZahlen: true` (auch bei Minderjährigen, Schwangeren und Stillenden), gilt für das Essen dasselbe. Keine Plandatei, kein `plan-summe`, kein `tag-summe`, keine Kalorien, kein Protein, kein Wechsel nach Phase B. Meldet das Werkzeug in diesem Fall etwas wie „Erhaltung schätzen“, gilt das hier nicht. Warnzeichen nach `<Kit-Ordner>/AGENTS.md`, Schutzregeln.
+Ist `gesundheit.keinWiegen` nicht genau `false`, gilt nur dieser Abschnitt, auch wenn noch eine alte Plandatei mit Zahlen im Ordner liegt (sie bleibt liegen, du nutzt und zeigst sie nicht): Ideen für Mahlzeiten ohne Zahlen, in der Antwort, passend zu `ernaehrung.kriterien`, `magIch` und `unvertraeglich`, auf Wunsch mit Einkaufsliste ohne Mengen. Zeigt `lage` `essenOhneZahlen: true` (auch bei Minderjährigen, Schwangeren und Stillenden), gilt für das Essen dasselbe, in jedem Skill. Keine Plandatei, kein `plan-summe`, kein `tag-summe`, keine Kalorien, kein Protein, kein Wechsel nach Phase B. Meldet das Werkzeug in diesem Fall etwas wie „Erhaltung schätzen“, gilt das hier nicht. Warnzeichen nach `<Kit-Ordner>/AGENTS.md`, Schutzregeln.
 
 ## 1. Sperre prüfen, jedes Mal
 
@@ -28,7 +28,7 @@ Die erste passende Zeile gilt:
 
 ## 2. Erhaltung schätzen
 
-**Nicht für Minderjährige, Schwangere und Stillende:** Für sie rechnet das Kit keine Erhaltung aus der Formel (die Formel ist an gesunden Erwachsenen geprüft). Der Essensplan bleibt bei Ideen ohne Zahlen wie in Abschnitt 0, `gesundheit.essenOhneZahlen` steht auf `true`, bis eine ärztliche Vorgabe mit Zahlen vorliegt. Dann trägst du sie mit Wortlaut und Datum in `gesundheit.arztFreigabe` ein, ihre Zahlen in `erhaltungKcalSchaetzung` und `proteinG`, setzt `essenOhneZahlen: false` und planst genau damit über Ablauf (b) oder (d).
+**Nicht für Minderjährige, Schwangere und Stillende:** Für sie rechnet das Kit keine Erhaltung aus der Formel (die Formel ist an gesunden Erwachsenen geprüft). Der Essensplan bleibt bei Ideen ohne Zahlen wie in Abschnitt 0, `gesundheit.essenOhneZahlen` steht auf `true`, bis eine ärztliche Vorgabe mit Zahlen vorliegt. Dann trägst du sie mit Wortlaut und Datum in `gesundheit.arztFreigabe` ein, ihre Zahlen in `erhaltungKcalSchaetzung` und `proteinG`, setzt `essenOhneZahlen: false` und planst genau damit über Ablauf (b) oder (d). Gibt es für die laufende Woche schon eine Plandatei, beginnst du damit am nächsten Montag und bleibst bis dahin bei Ideen ohne Zahlen; `false` setzt du erst an diesem Montag. Warum: Die Tage dazwischen hatten keine Vorgabe, und das Werkzeug würde sie sonst rückwirkend an den neuen Zahlen messen.
 
 Sonst rechne genau nach dem Abschnitt „Erhaltungsbedarf schätzen“ in `<Kit-Ordner>/wiki/fettabbau-und-protein.md` (Formel, Stufe, Sonderfälle stehen dort; den Zuschlag für Sport gibt es nur bei der Häufigkeit und Dauer, die das Wiki nennt). Fehlt eine der dort verlangten Angaben in `person` oder `alltag.bewegungImAlltag` (Bewegung in Beruf und Alltag, Sport: wie oft pro Woche, wie lange je Einheit), frag danach. Zeig den Rechenweg Schritt für Schritt mit den eingesetzten Werten und nenn das Ergebnis ausdrücklich als Schätzung mit dem Unsicherheitsbereich aus dem Wiki; trag es in `ernaehrung.erhaltungKcalSchaetzung` ein. Nach zwei bis drei Wochen korrigierst du die Schätzung am Sieben-Tage-Schnitt, nach der Regel im Wiki.
 
@@ -37,7 +37,7 @@ Sonst rechne genau nach dem Abschnitt „Erhaltungsbedarf schätzen“ in `<Kit-
 In jedem Ablauf zuerst: Fehlt `mahlzeiten.md` im Arbeitsordner, Kopie von `<Kit-Ordner>/vorlagen/mahlzeiten.md` anlegen und die Beispielbausteine mit dem Menschen durch seine Lebensmittel ersetzen.
 
 **(a) Defizit** („Essensplan starten“, nicht gesperrt, Schnitt vorhanden)
-1. Erhaltung schätzen (Abschnitt 2). Fehlt `person.startgewichtKg`, trägst du `siebenTageSchnittKg` ein; daran prüft `check` das Tempo.
+1. Erhaltung schätzen (Abschnitt 2). Fehlt `person.startgewichtKg`, trägst du `siebenTageSchnittKg` ein (liegt er unter 30 oder über 300 kg: den jüngsten bestätigten Einzelwert aus `gewichtLog`); daran prüft `check` das Tempo.
 2. Mit dem Menschen festlegen, jede Zahl mit Herkunft: `ernaehrung.tempoKgProWoche` (höchstens `ziel.tempo` und höchstens `tempoObergrenzeKgProWoche` aus `python "<Kit-Ordner>/werkzeug/fitness.py" lage`), `ernaehrung.proteinG` (Abschnitt „Protein im Defizit“ im Wiki), `ernaehrung.zielKcal` (aus Erhaltung und Tempo, nie unter `untergrenzeKcal`). Fehlt `untergrenzeKcal`: erst festlegen wie in `<Kit-Ordner>/skills/start/SKILL.md`, Schritt 7; sie liegt immer über 1.200 kcal, auch auf Wunsch.
 3. Beschluss in `beschluesse.md` (Tempo, Protein, Ziel-kcal, Warum), Werte in `profile.json`.
 4. Wochenplan bauen (Abschnitt 4), `plan-summe` bestehen lassen.

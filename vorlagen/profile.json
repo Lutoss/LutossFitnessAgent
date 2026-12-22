@@ -10,6 +10,7 @@
     "startdatum": null
   },
   "gesundheit": {
+    "befunde": [],
     "hinweise": [],
     "defizitGesperrt": null,
     "sperrgrund": null,

@@ -76,6 +76,10 @@ Regeln für jede Einheit:
 | Eine Übung ist als „ungern“ markiert | durch eine aus demselben Bereich ersetzen, wenn der Pool eine hat |
 | Eine Variante läuft zum ersten Mal und hat noch keine Dosis | Probesatz, dann feste Dosis (siehe Begriffe) |
 
+### Was wegen Befunden gilt
+
+Nichts: Es ist kein ärztlicher Befund eingetragen.
+
 ### Einstiegstest (erste Einheit)
 
 Liefert die Startstufen. Je ein Versuch bis zum sauberen Ende, zwei Minuten Pause zwischen allen Versuchen.

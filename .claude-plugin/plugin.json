@@ -1,7 +1,7 @@
 {
   "name": "fitness-agent",
   "version": "0.3.0",
-  "description": "Fitness-Agent auf Deutsch, der dich beim Erreichen deiner Ziele unterstützt: Training auf Zuruf, Logbuch, Essensplan mit Nachrechnen, Tipps bei Muskelkater und kleinen Beschwerden, Zusammenfassung für den Arzttermin, Fragen mit Quellen, Supermarkt-Angebote.",
+  "description": "Fitness-Agent auf Deutsch, der dich beim Erreichen deiner Ziele unterstützt: Training auf Zuruf, Logbuch, Essensplan mit Nachrechnen, Tipps bei Muskelkater und kleinen Beschwerden, Auswertung von Blutwerten und Befunden, Zusammenfassung für den Arzttermin, Fragen mit Quellen, Supermarkt-Angebote.",
   "author": { "name": "LutossFitnessAgent contributors" },
   "license": "MIT",
   "keywords": ["fitness", "abnehmen", "training", "essensplan", "deutsch"]

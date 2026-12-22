@@ -440,7 +440,7 @@ class PlanZustaende(Basis):
         self.schreibe("beschluesse.md", "# Beschlüsse\n")
         self.schreibe("PLAN.md", "# Plan für {{NAME}}\n\n(Nicht ohne Stange) Klimmzug\n")
         self.log(zaehler=teil("zaehler", planStart="2027-01-05"))
-        reste = ["PLAN.md enthält keinen Übungspool (Tabelle mit der Spalte id)",
+        reste = ["PLAN.md enthält keinen Übungspool (Tabelle mit der Spalte id und mindestens einer Übung)",
                  "PLAN.md enthält noch Platzhalter ({{…}})",
                  "PLAN.md enthält noch Markierungen der Vorlage (z. B. „(Nicht ohne Stange)“)"]
         self.assertEqual(self.lage()["einrichtungOffen"], reste)

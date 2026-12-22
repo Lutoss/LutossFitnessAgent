@@ -47,7 +47,14 @@ Test-ids gelten in `bestwerte.werte` und in einer Einheit der Länge Test.
 Offen ist jede Beschwerde, die nicht `status: "vorbei"` mit gültigem `vorbeiAm` (nicht vor
 `datum`) bis zum Stichtag hat; nur ein gültiges `datum` nach dem Stichtag nimmt sie aus.
 `betrifft` nennt die ids, die bis zur Entwarnung ausfallen; `["keine"]` heißt, dass geklärt ist:
-keine fällt aus. `leichter` (freiwillig) nennt ids, die bis zur Entwarnung leichter laufen.
+keine fällt aus, `["alle"]`: Trainingsstopp, etwa nach einem Notfallzeichen. `leichter` (freiwillig) nennt ids, die bis zur Entwarnung leichter laufen.
+
+## Befunde
+
+`gesundheit.befunde` hält ärztliche Befunde und Vorgaben: `datum`, `was`, `vorgabe`, `auswertung`,
+`folge`, `meiden`, `begrenzt` (Listen bekannter ids), `giltAb`, `giltBis`. Ein Eintrag gilt von
+`giltAb` bis einschließlich `giltBis` (`null`: offen); ein ungültiges Datum beendet ihn nicht. Ist
+nicht lesbar, welche Übungen ein geltender Eintrag trifft, setzt die Übersicht alle aus.
 
 ## Grenze je Tag
 
@@ -89,7 +96,7 @@ unbekannte id nennt er nur mit ihrer Stelle. In `tracking.json`:
   Datum ohne `bestaetigt: true`;
 - Daten nach dem Stichtag, außer bei `phase.B.start`, Pausen, `offeneAnsage.datum` und
   `nachfragenAm`;
-- `beschwerdeLog`: `betrifft` bei offener Beschwerde nicht leer, `keine` nur allein, `vorbeiAm`
+- `beschwerdeLog`: `betrifft` bei offener Beschwerde nicht leer, `keine` und `alle` nur allein, `vorbeiAm`
   nicht vor `datum`; freiwillig `art` (muskelkater, zerrung, schmerz, sonstiges), `staerke` (0 bis
   10), `ausloeser`, `nachfragenAm`, `verlauf` (alle fünf Felder, nach Datum geordnet) und
   `vermutung` (`text`, `dafuer`, `unklar`, alle drei nichtleer);
@@ -97,7 +104,7 @@ unbekannte id nennt er nur mit ihrer Stelle. In `tracking.json`:
   Text, `erreichtAm`, jede id einmal;
 - Zähler nach der Zählregel, keine gezählte Einheit vor `zaehler.planStart`, kein Essensplan, der
   ganz vor `phase.B.start` liegt, höchstens eine offene Pause (`bis: null`), und zwar die letzte;
-- ist `planStart` gesetzt: ein Übungspool (Tabelle mit Spalte `id`), keine Platzhalter (`{{`) und Vorlagen-Markierungen mehr in `PLAN.md`.
+- ist `planStart` gesetzt: ein Übungspool (Tabelle mit Spalte `id` und mindestens einer Übung), keine Platzhalter (`{{`) und Vorlagen-Markierungen mehr in `PLAN.md`.
 
 In `profile.json` (fehlt sie, steht dort nur ein Hinweis): alle Schlüssel der Vorlage, zusätzliche
 sind erlaubt, `null` heißt offen. Bereiche: Alter 1 bis 120, Größe 100 bis 250 cm, Startgewicht 30
@@ -121,6 +128,7 @@ Erhaltungspause ohne Sperre ändert daran nichts.
 - `gewichtRueckfrage`: Daten der auffälligen Gewichte, `null` im Modus ohne Wiegen;
 - `beschwerdenNachfragen`: `datum` und `nachfragenAm` offener Beschwerden, deren `nachfragenAm`
   erreicht ist;
+- `befundeAktiv`: Zahl der geltenden Einträge in `gesundheit.befunde`;
 - `einrichtungOffen`: was zur fertigen Einrichtung fehlt, in Klartext; eine leere Liste heißt
   fertig.
 
@@ -174,7 +182,9 @@ Schritten nur „Erst den erlaubten Rahmen klären.“ Übungen, die wegen einer
 ausfallen, tragen statt Ansage und nächstem Schritt „ausgesetzt bis zur Entwarnung“; ist nicht
 sicher, welche betroffen sind, gilt das für alle. Übungen aus `leichter` tragen „leichter, bis es
 abgeklungen ist“, Übungen nach einer Entwarnung „Wiedereinstieg: leichter oder mit Probesatz“, bis
-sie wieder im Log stehen. Gilt ein `trainingsRahmen`, sagt sie das, ohne ihn zu zeigen. Die Vermutung zeigt sie nie. Auffällige Gewichte
+sie wieder im Log stehen. Übungen aus `meiden` tragen „fällt wegen eines Befunds aus“, aus
+`begrenzt` „begrenzt wegen eines Befunds, Einzelheiten im Plan“; steht `naechsterSchritt` auf
+„ruht“, bleibt es dabei, auch nach einer Entwarnung. Gilt ein `trainingsRahmen`, sagt sie das, ohne ihn zu zeigen. Die Vermutung zeigt sie nie. Auffällige Gewichte
 zählt sie nur („… warten auf eine Rückfrage“).
 
 Im Modus ohne Wiegen kommt nur auf die Seite, was eine Positivliste erlaubt: feste Namen zu den

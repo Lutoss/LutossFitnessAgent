@@ -12,7 +12,7 @@ from test_fitness import HEUTE, VORLAGE, VORLAGE_PROFIL, Ordner, gewicht, traini
 from test_schutz_und_pruefung import beschwerde, teil
 
 AUSGESETZT = "ausgesetzt bis zur Entwarnung"
-KLAEREN = "Erst klären, welche Übungen wegen der Beschwerde ausfallen."
+KLAEREN = "Erst klären, welche Übungen wegen einer Beschwerde oder eines Befunds ausfallen."
 
 
 def stand(stufe, letztes, naechster, bereich="Bereich"):

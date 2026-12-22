@@ -37,6 +37,7 @@ Geschrieben von einem KI-Fitness-Agenten aus dem Log, das er mit dieser Person f
 - (Nicht im Modus ohne Wiegen) **Essen:** {{ESSEN_ZIEL_UND_SEIT_WANN}}
 - **Blutdruck und Ruhepuls:** {{BLUTDRUCK_PULS}}
 - **Blutwerte mit Datum und Referenzbereich des Labors:** {{BLUTWERTE}}
+- **Laufende ärztliche Befunde und Vorgaben, und was im Training deshalb anders ist:** {{BEFUNDE_UND_FOLGEN}}
 
 ## 5. Vorgeschichte, Medikamente, Supplements (Angaben der Person)
 

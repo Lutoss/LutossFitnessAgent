@@ -4,7 +4,7 @@ Die KI füllt diese Liste vor dem Termin gemeinsam mit dir aus: Platzhalter in `
 
 Stand: {{DATUM}}
 
-Zweck: eine Gesprächsliste, damit im Termin nichts untergeht. Welche Werte sinnvoll sind, was die Kasse zahlt und wie ein Befund zu lesen ist, entscheidet die Praxis. Willst du ihr auch den Verlauf einer Beschwerde oder deine Trainings- und Messwerte zeigen, schreibt die KI dir dazu eine Zusammenfassung (Vorlage `arzt-zusammenfassung.md`). Für das Training muss keiner dieser Werte vorher vorliegen.
+Zweck: eine Gesprächsliste, damit im Termin nichts untergeht. Welche Werte sinnvoll sind und was die Kasse zahlt, klärst du mit der Praxis; die Diagnose stellt sie. Willst du ihr auch den Verlauf einer Beschwerde oder deine Trainings- und Messwerte zeigen, schreibt die KI dir dazu eine Zusammenfassung (Vorlage `arzt-zusammenfassung.md`). Für das Training muss keiner dieser Werte vorher vorliegen.
 
 ## 1. Beim Anruf klären
 
@@ -60,4 +60,4 @@ Für diesen Zweck ist die Praxis die bessere Wahl: Sie wählt die passenden Wert
 
 ## 7. Danach
 
-Den Befund mitnehmen (Ausdruck oder PDF) und der KI die Werte sagen. Sie trägt sie ein, geht damit die Supplements durch und sagt dir, was sie vermutet und was sie nicht weiß. Was ein auffälliger Wert für dich bedeutet, klärst du mit der Praxis.
+Den Befund mitnehmen (Ausdruck oder PDF) und der KI die Werte sagen. Sie trägt sie ein, erklärt sie dir, sagt, was sie fürs Training, Essen und deine Supplements heißen können und was sie nicht weiß, und schlägt Änderungen am Plan vor. Was die Praxis sagt, geht vor.

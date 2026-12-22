@@ -8,6 +8,7 @@ Ein Ordner, der aus deinem KI-Agenten einen eigenen Fitness-Agenten macht. Er un
 - **Essen:** Er plant deine Woche mit Einkaufsliste, rechnet nach und sucht Angebote der Supermärkte in deiner Nähe.
 - **Überblick:** Er führt dein Log und zeigt dir Trend, Einheiten und Fortschritt auf einer Seite.
 - **Beschwerden:** Bei Muskelkater, leichten Zerrungen und kleinen Schmerzen fragt er kurz nach, gibt Tipps, passt das Training an und fragt später nach.
+- **Blutwerte und Befunde:** Er erklärt, was sie allgemein bedeuten, und passt Training und Essen daran an. Vorgaben deiner Praxis gehen vor.
 - **Arzttermin:** Er hält den Verlauf fest und fasst ihn auf Wunsch für deine Ärztin oder deinen Arzt zusammen, mit seinen Vermutungen getrennt von den Fakten.
 - **Fragen:** Er antwortet mit Quelle und sagt, wie sicher eine Aussage ist.
 
@@ -89,7 +90,7 @@ Danach reicht ein Satz: `Training, 30 Minuten`, `88,4`, `Plan für nächste Woch
 |---|---|
 | [ANLEITUNG.md](ANLEITUNG.md) | Wie das Kit gedacht ist, Lehren, auf denen es beruht, Tipps |
 | [AGENTS.md](AGENTS.md), `CLAUDE.md` | Regeln für die KI |
-| `skills/` | Neun Abläufe: Start, Training, Loggen, Beschwerden und Arzttermin, Essensplan, Essen loggen, Angebote, Fragen, Wochencheck |
+| `skills/` | Zehn Abläufe: Start, Training, Loggen, Beschwerden und Arzttermin, Blutwerte und Befunde, Essensplan, Essen loggen, Angebote, Fragen, Wochencheck |
 | [beispiel/](beispiel/README.md) | Ein fertig ausgefüllter Ordner einer erfundenen Person |
 | `vorlagen/` | Leere Ausgangsdateien für Profil, Plan, Log und Beschlüsse, Mahlzeiten-Baukasten, Fragenliste und Zusammenfassung für den Arzttermin |
 | `wiki/` | Nachschlagewerk zu Training, Fettabbau, Bauchmuskeln, Übungen, kleinen Beschwerden und Supplements; jede Aussagezeile trägt eine Quelle und eine Marke, wie sicher sie ist |

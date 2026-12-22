@@ -15,7 +15,7 @@ Dieser Skill gilt für Deutschland. Stand der Quellenliste: 20.12.2026; Seiten u
 
 Aus `profile.json`, Abschnitt `einkauf`: `plz`, `maerkte`, `rhythmus`, `kundenkarten`, `filialen`. Fehlt die Postleitzahl oder die Liste der Märkte, frag einmal danach und trag sie ein. Frag außerdem nach dem Einkaufstag, wenn er nicht aus dem Rhythmus folgt.
 
-Prüf zuerst den Modus: Ist `gesundheit.keinWiegen` nicht genau `false`, arbeitest du nur mit einer Liste von Produkten ohne Mengen und ohne Nährwerte (aus den Essensideen, `ernaehrung.magIch` und dem Mahlzeiten-Baukasten), auch wenn noch eine alte Plandatei im Ordner liegt; die öffnest und änderst du nicht. Sonst kommen die Produkte aus der Einkaufsliste des aktuellen Essensplans (`essensplan/JJJJ-KWnn.md`). Gibt es keinen, nimm die Lebensmittel aus `ernaehrung.magIch` und dem Mahlzeiten-Baukasten.
+Prüf zuerst den Modus: Zeigt `lage` `essenOhneZahlen: true` (im Modus ohne Wiegen und ebenso bei Minderjährigen, Schwangeren und Stillenden ohne ärztliche Vorgabe), arbeitest du nur mit einer Liste von Produkten ohne Mengen und ohne Nährwerte (aus den Essensideen, `ernaehrung.magIch` und dem Mahlzeiten-Baukasten), auch wenn noch eine alte Plandatei im Ordner liegt; die öffnest und änderst du nicht. Sonst kommen die Produkte aus der Einkaufsliste des aktuellen Essensplans (`essensplan/JJJJ-KWnn.md`). Gibt es keinen, nimm die Lebensmittel aus `ernaehrung.magIch` und dem Mahlzeiten-Baukasten.
 
 ## 2. Filiale festlegen
 
@@ -76,8 +76,8 @@ Empfiehl im Zweifel einen Markt. Ein zweiter lohnt nur, wenn die Ersparnis den W
 
 ## 6. Mit dem Essensplan verbinden
 
-- Trag gefundene Preise in die Einkaufsliste des Plans ein, angehängt an die Listenzeile des Produkts (`- Skyr: 2 × 500 g; REWE; 1,19 €; Angebot bis 26.12.`), ohne `|`, `<`, Backslash oder Backtick; das Format steht in `<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt 4.
-- Ist eine gleichwertige Zutat im Angebot (zum Beispiel Pute statt Hähnchen), schlag den Tausch vor. Stimmt der Mensch zu, ändere in derselben Plandatei nur die Tage, die noch kommen, mit den Nährwerten der neuen Zutat (Regel „Umplanen mitten in der Woche“ in `<Kit-Ordner>/skills/essensplan/SKILL.md`), lass die Zeile `Startwoche: ab <Wochentag>` stehen, wie sie ist, und lass `python "<Kit-Ordner>/werkzeug/fitness.py" plan-summe <Datei>` auf genau diese Datei erneut laufen; den Starttag liest das Werkzeug aus der Datei. Warum: Ein günstiger Tausch darf den Tag nicht unter die Untergrenze drücken. Im Modus ohne Wiegen und Zählen (siehe Abschnitt 1) tauschst du nur in der Liste in deiner Antwort, ohne Mengen und Nährwerte.
+- Trag gefundene Preise in die Einkaufsliste des Plans ein (bei `essenOhneZahlen: true` nur in die Liste in deiner Antwort), angehängt an die Listenzeile des Produkts (`- Skyr: 2 × 500 g; REWE; 1,19 €; Angebot bis 26.12.`), ohne `|`, `<`, Backslash oder Backtick; das Format steht in `<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt 4.
+- Ist eine gleichwertige Zutat im Angebot (zum Beispiel Pute statt Hähnchen), schlag den Tausch vor. Stimmt der Mensch zu, ändere in derselben Plandatei nur die Tage, die noch kommen, mit den Nährwerten der neuen Zutat (Regel „Umplanen mitten in der Woche“ in `<Kit-Ordner>/skills/essensplan/SKILL.md`), lass die Zeile `Startwoche: ab <Wochentag>` stehen, wie sie ist, und lass `python "<Kit-Ordner>/werkzeug/fitness.py" plan-summe <Datei>` auf genau diese Datei erneut laufen; den Starttag liest das Werkzeug aus der Datei. Warum: Ein günstiger Tausch darf den Tag nicht unter die Untergrenze drücken. Bei `essenOhneZahlen: true` (siehe Abschnitt 1) tauschst du nur in der Liste in deiner Antwort, ohne Mengen und Nährwerte.
 - Kaufen und bestellen tut der Mensch.
 
 Herkunft: eigener Skill, Quellenlage aus einer Recherche vom 20.12.2026 (Abrufe mit zwei verschiedenen Werkzeugen).

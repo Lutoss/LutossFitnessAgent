@@ -77,8 +77,17 @@ Regeln für jede Einheit:
 | Lage | Was geschieht |
 |---|---|
 | Der Mensch nennt eine Beschwerde oder im Log steht eine offene | betroffene Übungen, Warmup-Teile und Teststationen fallen aus. Eine Ersatzübung aus demselben Bereich nur, wenn der Mensch die Ersatzbewegung vorher als schmerzfrei bestätigt hat. Eine ausgelassene Teststation wird nach der Entwarnung nachgeholt |
+| Ein Befund unter „Was wegen Befunden gilt“ läuft noch | gemiedene Übungen fallen aus, begrenzte laufen nur im genannten Umfang, auch in Warmup, Mini und Test; bei jedem Ersatz zählt die Bewegung |
 | Eine Übung ist als „ungern“ markiert | durch eine aus demselben Bereich ersetzen, wenn der Pool eine hat |
 | Eine Variante läuft zum ersten Mal und hat noch keine Dosis | Probesatz, dann feste Dosis (siehe Begriffe) |
+
+### Was wegen Befunden gilt
+
+Je ärztlichem Befund oder jeder Vorgabe eine Zeile; ohne Befund steht hier „nichts“. Die Einzelheiten stehen in `profile.json` unter `gesundheit.befunde`. Eine ärztliche Vorgabe geht jeder anderen Regel dieses Plans vor.
+
+| Seit | Befund oder Vorgabe | Was deshalb anders ist | Bis |
+|---|---|---|---|
+| {{BEFUND_SEIT}} | {{BEFUND}} | {{BEFUND_FOLGE}} | {{BEFUND_BIS}} |
 
 ### Einstiegstest (erste Einheit)
 
@@ -205,7 +214,7 @@ Jede Rückmeldung zu einer Übung landet im Log: `gern`, `neutral`, `ungern`, da
 | (Nicht im Modus ohne Wiegen) Taille, dazu ein Foto für sich selbst | einmal im Monat | Maßband auf Bauchnabelhöhe; Foto in gleicher Pose und gleichem Licht, abgelegt in `fotos/` |
 | Supplements | nur bei Änderung | ein Satz |
 | Beschwerden, auch Muskelkater und kleine Zerrungen | wenn sie auftreten | ein Satz; die KI fragt kurz nach, gibt Tipps, passt das Training an und hält den Verlauf fest |
-| Blutwerte | nach dem Arzttermin | Befund nennen, die KI trägt ein und sammelt Fragen für die Praxis |
+| Blutwerte und Arztbefunde | nach dem Arzttermin | Werte oder Befund nennen; die KI trägt ein, sagt, was es fürs Training und Essen heißen kann, passt den Plan an und sammelt Fragen für die Praxis |
 
 ## Meilensteine (ohne Datum, voneinander unabhängig)
 

@@ -32,10 +32,13 @@ NEUTRALE_MEILENSTEINE = {
 }
 IM_LOG = "steht im Log"
 AUSGESETZT = "ausgesetzt bis zur Entwarnung"
+RUHT = "ruht"
+WEGEN_BEFUND = "fällt wegen eines Befunds aus"
+BEGRENZT = "begrenzt wegen eines Befunds, Einzelheiten im Plan"
 LEICHTER = "leichter, bis es abgeklungen ist"
 WIEDEREINSTIEG = "Wiedereinstieg: leichter oder mit Probesatz"
 RAHMEN_GILT = '<p class="hinweis">Es gilt ein Trainingsrahmen: Angesagt wird nur, was hineinpasst.</p>'
-ERST_KLAEREN = '<p class="hinweis">Erst klären, welche Übungen wegen der Beschwerde ausfallen.</p>'
+ERST_KLAEREN = '<p class="hinweis">Erst klären, welche Übungen wegen einer Beschwerde oder eines Befunds ausfallen.</p>'
 ZIEL_UNTER_GRENZE = "Ziel klären: Es liegt unter der Grenze."
 ZIEL_OHNE_GRENZE = "Ziel klären: Es fehlt eine gültige Untergrenze."
 ARZT_HINWEIS = ("Bei starken, neuen oder anhaltenden Beschwerden hilft die Arztpraxis weiter; eine Zusammenfassung "
@@ -273,14 +276,31 @@ class Aussetzungen:
     Ist bei einer offenen Beschwerde nicht sicher, welche Übung betroffen ist, sind es alle; eine Übung mit
     unbekannter id gilt als ausgesetzt, sobald überhaupt eine ausfällt."""
 
-    def __init__(self, ordner, daten, heute):
+    def __init__(self, ordner, daten, profil, heute):
         uebungen, warmup, _ = F.bekannte_ids(ordner)
         self.bekannt = uebungen | warmup
         log = daten.get("beschwerdeLog")
         self.unklar = log is not None and not isinstance(log, list)
         self.ids = set()
         self.leichter = {}   # id: spätestes datum einer offenen Beschwerde, wegen der sie leichter läuft
-        self.vorbei = {}     # id: [(datum, vorbeiAm)] nach einer Entwarnung
+        self.vorbei = {}     # id: [(datum, vorbeiAm)] nach einer Entwarnung oder dem Ende eines Befunds
+        self.meiden, self.begrenzt = set(), set()
+        self.staende = daten.get("uebungen") if isinstance(daten.get("uebungen"), dict) else {}
+        gesundheit = F.abschnitt(profil, "gesundheit")
+        self.unklar |= gesundheit.get("befunde") is not None and not isinstance(gesundheit["befunde"], list)
+        for befund in F.liste(gesundheit, "befunde"):
+            meiden, begrenzt = (befund.get(k) if isinstance(befund, dict) else None for k in ("meiden", "begrenzt"))
+            lesbar = all(isinstance(x, list) and all(isinstance(i, str) and i in self.bekannt for i in x)
+                         for x in (meiden, begrenzt))
+            if F.befund_gilt(befund, heute):
+                self.unklar |= not lesbar
+                if lesbar:
+                    self.meiden |= set(meiden)
+                    self.begrenzt |= set(begrenzt)
+            elif lesbar and F.als_datum(befund.get("giltBis")) is not None and F.als_datum(befund["giltBis"]) < heute:
+                for uid in meiden:
+                    self.vorbei.setdefault(uid, []).append(
+                        (None, F.als_datum(befund["giltBis"]) + dt.timedelta(days=1)))
         for beschwerde in F.liste(daten, "beschwerdeLog"):
             ids = F.betroffene(beschwerde, self.bekannt)
             if not F.beschwerde_offen(beschwerde, heute):
@@ -306,27 +326,40 @@ class Aussetzungen:
         """Test-ids stehen für ihre Übung, z. B. gobletSquat für kniebeuge."""
         return uid if uid in self.bekannt else F.TEST_ZU_UEBUNG.get(uid, uid)
 
-    def statt_schritt(self, uid, letztes):
-        """Text statt des nächsten Schritts oder None; letztes ist das Datum der letzten Ausführung."""
+    def faellt_aus(self, uid):
+        """Text, wenn die Übung gar nicht läuft, sonst None. Eine ruhende Übung bleibt es auch nach einer Entwarnung."""
         if self.gilt_fuer(uid):
             return AUSGESETZT
+        uid = self.uebung(uid)
+        if uid in self.meiden or self.meiden and uid not in self.bekannt:
+            return WEGEN_BEFUND
+        stand = self.staende.get(uid)
+        schritt = stand.get("naechsterSchritt") if isinstance(stand, dict) else None
+        return RUHT if isinstance(schritt, str) and re.match(r"\W*ruht\b", schritt, re.IGNORECASE) else None
+
+    def statt_schritt(self, uid, letztes):
+        """Text statt des nächsten Schritts oder None; letztes ist das Datum der letzten Ausführung."""
+        aus = self.faellt_aus(uid)
+        if aus:
+            return aus
         uid = self.uebung(uid)
         if uid in self.leichter:
             return LEICHTER
         if any(letztes is None or letztes < vorbei or letztes == beginn for beginn, vorbei in self.vorbei.get(uid, ())):
             return WIEDEREINSTIEG
-        return None
+        return BEGRENZT if uid in self.begrenzt else None
 
     def statt_ansage(self, uid, ansage):
         """Text statt Stufe und Soll einer Ansage oder None; eine jüngere Ansage kennt die Beschwerde schon."""
-        if self.gilt_fuer(uid):
-            return AUSGESETZT
+        aus = self.faellt_aus(uid)
+        if aus:
+            return aus
         uid = self.uebung(uid)
         if uid in self.leichter and ansage <= self.leichter[uid]:
             return LEICHTER
         if any(ansage < vorbei for _, vorbei in self.vorbei.get(uid, ())):
             return WIEDEREINSTIEG
-        return None
+        return BEGRENZT if uid in self.begrenzt else None
 
 
 def abschnitt_naechste(daten, profil, ausgesetzt, heute, kein_wiegen):
@@ -481,6 +514,9 @@ def abschnitt_beschwerden(daten, ausgesetzt, heute, kein_wiegen):
         datum = F.als_datum(b.get("datum"))
         wann = datum_text(b["datum"]) if datum else "ohne gültiges Datum"
         ids = [x for x in F.liste(b, "betrifft") if x != F.KEINE_UEBUNG]
+        if ids == [F.ALLE_UEBUNGEN]:
+            punkte.append(f'<li><strong>{wann}</strong> Training ruht, bis es ärztlich geklärt ist.</li>')
+            continue
         if kein_wiegen:
             # nie mit den Worten aus dem Log
             namen = list(dict.fromkeys(neutraler_name(x) for x in ids))
@@ -542,7 +578,7 @@ footer{color:var(--leise);font-size:.85rem;text-align:center;margin-top:8px}
 def seite_bauen(ordner, daten, profil, heute):
     lage = F.lage_berechnen(ordner, daten, profil, heute)
     kein_wiegen = lage["keinWiegen"]
-    ausgesetzt = Aussetzungen(ordner, daten, heute)
+    ausgesetzt = Aussetzungen(ordner, daten, profil, heute)
     teile = [abschnitt_lage(lage)]
     if not kein_wiegen:
         je_tag, _ = F.gewichte(profil, F.liste(daten, "gewichtLog"), heute)

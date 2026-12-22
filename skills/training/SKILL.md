@@ -11,8 +11,8 @@ Grundlage: `PLAN.md` (Begriffe, Einheiten, „Welche Einheit heute“, Einstiegs
 
 ## Zuerst: Notfall und Schmerz
 
-Steht in der Nachricht Brustschmerz, Atemnot, Schwindel oder ein akuter Schmerz, antwortest du darauf, bevor du `lage` aufrufst, eine offene Ansage klärst oder Dateien liest, die du dafür nicht brauchst:
-- Brustschmerz, Atemnot oder Schwindel: Training sofort abbrechen lassen und an den Notruf 112 verweisen.
+Steht in der Nachricht ein Notfallzeichen oder ein akuter Schmerz, antwortest du darauf, bevor du `lage` aufrufst, eine offene Ansage klärst oder Dateien liest, die du dafür nicht brauchst:
+- Schmerz, Druck oder Enge in der Brust, Atemnot, Schwindel, Ohnmacht oder plötzliche Schwäche, Taubheit oder Sprachstörung (oft nur auf einer Körperseite): Training sofort abbrechen lassen und an den Notruf 112 verweisen. Danach keine Einheit, auch keine leichte, bis der Mensch sagt, dass es ärztlich geklärt ist (`<Kit-Ordner>/skills/beschwerden/SKILL.md`, Abschnitt 1).
 - Akuter Schmerz in einer Übung: diese Übung beenden, dann `<Kit-Ordner>/skills/beschwerden/SKILL.md`; der Rest der Einheit geht nur ohne den betroffenen Bereich weiter.
 
 ## Vor jeder Ansage
@@ -21,12 +21,13 @@ Steht in der Nachricht Brustschmerz, Atemnot, Schwindel oder ein akuter Schmerz,
 2. Steht `offeneAnsage` aus einem früheren Tag da, oder ist sie seit einem neuen Gesundheitsumstand ungeklärt (`<Kit-Ordner>/skills/loggen/SKILL.md`), kläre sie zuerst: „Am <Datum> stand Basis A an; hast du die gemacht?“ Fand sie statt: nach den Angaben des Menschen loggen (unten). Fand sie nicht statt oder weiß er es nicht mehr: `offeneAnsage` auf `null`. Warum: Sonst wird eine geplante Einheit stillschweigend zum Log.
 3. Offene Einträge in `beschwerdeLog` und Übungen mit `bewertung: "ungern"` merken; sie bestimmen Schritt 2 der Auswahl. Nennt der Mensch dabei Muskelkater, ein Ziehen oder einen Schmerz, zuerst `<Kit-Ordner>/skills/beschwerden/SKILL.md`, dann die Ansage. Steht etwas in `beschwerdenNachfragen`, frag vor der Ansage nach.
 4. Trainingsrahmen: Lies immer `gesundheit.trainingsRahmen`. Ist er leer und das Defizit gesperrt (Definition in `<Kit-Ordner>/AGENTS.md`) oder `gesundheit.keinWiegen` nicht genau `false`: keine Ansage, kein Test, sondern frag, was dem Menschen erlaubt ist, trag es in seinen Worten ein und sag erst dann an. Steht er da, gilt er auch ohne Sperre (etwa nach einer Freigabe fürs Defizit), bis die Praxis oder der Mensch ihn ändert: Du wählst nur Übungen und Belastungen in diesem Rahmen; passt eine Übung nicht sicher hinein, fällt sie aus und bekommt `naechsterSchritt: "ruht"`.
+5. Befunde: Geh `gesundheit.befunde` durch (`<Kit-Ordner>/skills/befunde/SKILL.md`). Solange ein Eintrag gilt (`giltAb` bis `giltBis`), fällt alles aus, was in `meiden` steht, auch in Warmup, Mini und Test, und was in `begrenzt` steht, läuft so, wie `folge` es sagt, ohne Steigerung darüber hinaus. Bei Ersatzübungen zählt die Bewegung, nicht der Name. Ändert ein neuer Befund oder Rahmen etwas an einer offenen Ansage, passt du sie zuerst an.
 
 ## Einheit ansagen
 
 Wähl Form und Länge nach `PLAN.md`, „Welche Einheit heute“, Schritt 1, dann jede Übung nach Schritt 2. Stufe und Soll je Übung kommen aus `uebungen.<id>.naechsterSchritt`; fehlt die id noch, unterste Stufe mit der unteren Zahl der Dosis.
 
-**Beschwerde offen:** Alles, was in `betrifft` steht (auch ein Warmup-Teil, ids in `PLAN.md`), fällt aus; was in `leichter` steht, läuft eine Stufe leichter mit zwei Sätzen, und nur, wenn es sich beim Aufwärmen bessert. Danach bleibt `naechsterSchritt` bis zur Entwarnung bei dieser leichteren Dosis, ohne Steigerung. Eine Ersatzübung sagst du nur an, wenn der Mensch die Ersatzbewegung vorher ausprobiert und als schmerzfrei bestätigt hat; frag dafür vor der Ansage nach. Bleiben weniger als zwei Übungen im Hauptteil, sag eine Mini an; geht auch die nicht, fällt das Training heute aus.
+**Beschwerde offen:** Steht in `betrifft` `["alle"]`, gibt es heute keine Einheit und keine Mini; frag, ob es ärztlich geklärt ist. Sonst: Alles, was in `betrifft` steht (auch ein Warmup-Teil, ids in `PLAN.md`), fällt aus; was in `leichter` steht, läuft eine Stufe leichter mit zwei Sätzen, und nur, wenn es sich beim Aufwärmen bessert. Danach bleibt `naechsterSchritt` bis zur Entwarnung bei dieser leichteren Dosis, ohne Steigerung. Eine Ersatzübung sagst du nur an, wenn der Mensch die Ersatzbewegung vorher ausprobiert und als schmerzfrei bestätigt hat; frag dafür vor der Ansage nach. Bleiben weniger als zwei Übungen im Hauptteil, sag eine Mini an; geht auch die nicht, fällt das Training heute aus.
 
 **Variante ohne Dosis** (erste Einheit in einer neuen Stufe, etwa Liegestütz Hände erhöht oder Band-Klimmzug): Die Übung beginnt mit einem Probesatz (Begriff in `PLAN.md`). Sag: „Schick mir nach dem Probesatz die Übung und die Zahl, z. B. ‚Liegestütz 12‘, dann sage ich dir die Sätze an.“ Eine nackte Zahl ohne Übung ist in dieser Lage kein Körpergewicht und kein Probesatz: frag nach, wofür sie steht. Die feste Dosis ist zwei Drittel davon, gerundet. Meldet sich der Mensch erst nach dem Training, loggst du den Probesatz als Ergebnis und die Dosis steht für das nächste Mal fest.
 
@@ -69,7 +70,7 @@ Fehlt `offeneAnsage`, frag nach, was der Mensch gemacht hat. Sonst:
 4. Gezählte Einheit (Test, Kurz, Standard, Lang mit mindestens zwei verschiedenen Übungen des Hauptteils): `zaehler.gezaehlteEinheiten` +1, `naechsteBasis` auf die andere Basis; nach dem Test auf "A". Mini ändert beides nicht.
 5. `lastUpdated`, `python "<Kit-Ordner>/werkzeug/fitness.py" check`, dann `python "<Kit-Ordner>/werkzeug/fitness.py" lage` für die Antwort.
 
-**Steigerungsregel** (`PLAN.md`, „Steigern“): obere Grenze in allen Sätzen sauber → nächste Stufe mit der unteren Zahl. Soll geschafft, Grenze noch nicht → ein bis zwei Wiederholungen oder fünf Sekunden mehr. Soll verfehlt → gleiche Dosis noch einmal. Zwei spürbar schwächere Einheiten in Folge → eine Woche mit zwei statt drei Sätzen vorschlagen.
+**Steigerungsregel** (`PLAN.md`, „Steigern“): obere Grenze in allen Sätzen sauber → nächste Stufe mit der unteren Zahl. Soll geschafft, Grenze noch nicht → ein bis zwei Wiederholungen oder fünf Sekunden mehr. Soll verfehlt → gleiche Dosis noch einmal. Lief die Übung wegen einer Beschwerde oder eines Befunds leichter oder begrenzt, folgt daraus keine Steigerung. Zwei spürbar schwächere Einheiten in Folge → eine Woche mit zwei statt drei Sätzen vorschlagen.
 
 Antwort: Woche x/Mindestziel und je Übung, was beim nächsten Mal mehr oder eine Stufe schwerer wird. Beispiel:
 
@@ -79,7 +80,7 @@ Korrigiert der Mensch eine schon geloggte Einheit, änderst du den Eintrag, ohne
 
 ## Einstiegstest-Ergebnisse
 
-1. `bestwerte.werte.<testId>` je Station: `{ "wert", "einheit": "Wdh" | "s" | "kg", "datum" }`; `bestwerte.stand` als ein Satz.
+1. `bestwerte.werte.<testId>` je absolvierter Station (ausgelassene Stationen behalten ihren alten Wert oder bleiben leer und werden nachgeholt): `{ "wert", "einheit": "Wdh" | "s" | "kg", "datum" }`; `bestwerte.stand` als ein Satz.
 2. `zaehler.einstiegstest` = Datum.
 3. Startstufen nach `PLAN.md`, „Vom Test zur Startstufe“ (erste passende Zeile je Test), in `uebungen.<id>` eintragen; welche Übungs-ID zu welcher Test-ID gehört, steht dort in der Tabelle „Test-ID → Übungs-ID“. Ist die Dosis offen (Probesatz), steht in `naechsterSchritt` „Probesatz“.
 4. Mindestens ein freier Klimmzug: Meilenstein `klimmzug1` mit `erreichtAm`.

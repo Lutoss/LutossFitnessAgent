@@ -34,6 +34,7 @@ Trainieren musst du selbst, Diagnose und Behandlung bleiben bei der Arztpraxis, 
 | `Angebote` | sucht, was von deiner Liste diese Woche wo günstig ist |
 | `statt Reis gab es Pizza` | hält die Abweichung fest, ohne Vortrag |
 | `Muskelkater in den Beinen, 3 von 10` | fragt kurz nach, gibt Tipps, lässt die betroffenen Übungen ruhen und fragt zwei Tage später nach |
+| `Meine Blutwerte: Ferritin 18 µg/l, Referenz 30 bis 300` | trägt sie ein, erklärt sie mit Quelle, sagt, was sie für Training und Essen heißen können, und was in die Praxis gehört |
 | `Ich habe Freitag einen Arzttermin` | stellt deine Fragen zusammen und auf Wunsch eine Zusammenfassung des Verlaufs |
 | `Wochencheck` | Einheiten, Trend, Steigerungen, nächster Fokus |
 
@@ -56,7 +57,7 @@ Jede Lehre nennt, worauf sie sich stützt: **Erfahrung** (aus der Arbeit mit dem
 11. **Die Geräteliste stimmt nur, wenn du nachsiehst.** Die erste Sitzung fragt deshalb nach dem, was wirklich da ist. *Erfahrung*
 12. **Eine einzige Log-Datei, und die wird geprüft.** Es gilt: lesen, prüfen, einordnen, schreiben, prüfen. Schreiben tut die KI; `werkzeug/fitness.py check` prüft die Datei danach, schreibt und sichert aber selbst nichts. *Erfahrung*
 13. **Nach einer Pause leichter einsteigen, nicht aufholen.** Eine ausgefallene Woche kostet über Monate wenig ([wiki/training-grundlagen.md](wiki/training-grundlagen.md)); nach mehr als zwei Wochen beginnt die nächste Einheit eine Stufe leichter. *Quelle und Praxis*
-14. **Werte vom Arzt schlagen Selbsttests und Vermutungen.** Die KI hält Beschwerden und Blutwerte fest, sagt, was sie vermutet und was unklar ist, und bereitet den Termin vor. Was die Praxis sagt, geht ihrer Vermutung vor. *Praxis*
+14. **Werte vom Arzt schlagen Selbsttests und Vermutungen.** Die KI hält Beschwerden, Blutwerte und Befunde fest, sagt, was sie vermutet und was unklar ist, passt den Plan an und bereitet den Termin vor. Was die Praxis sagt, geht ihrer Vermutung vor. Je mehr du ihr dazu sagst, desto besser passt der Plan; jede Angabe ist freiwillig. *Praxis*
 
 Ob das System in dieser Form über Monate trägt, ist nicht belegt.
 

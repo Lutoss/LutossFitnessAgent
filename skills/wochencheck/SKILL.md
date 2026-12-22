@@ -31,7 +31,7 @@ Höchstens zehn Zeilen, in dieser Reihenfolge; leere Punkte lässt du weg:
 2. Gewicht: Schnitt dieser Woche gegen den der Woche davor aus `wochenSchnitteKg`, ein Vergleich nur mit zwei gültigen Schnitten. Ohne gültigen Schnitt (weniger als drei Werte): wie viele Werte da sind.
 3. Phase B mit Defizit (nicht während `erhaltungspause`): Tempo gegen `ernaehrung.tempoKgProWoche` und `tempoObergrenzeKgProWoche`. Zwei Wochen flach (Regel in `<Kit-Ordner>/skills/essensplan/SKILL.md`, „Anpassen“) oder zu schnell → Hinweis auf eine Anpassung.
 4. Steigerungen: Übungen mit schwererer Stufe oder mehr Wiederholungen.
-5. Offene Beschwerden, wie sie sich entwickelt haben (`verlauf`) und welche Übungen dafür ausfallen; ist eine Nachfrage fällig (`beschwerdenNachfragen` in `lage`), stell sie.
+5. Offene Beschwerden, wie sie sich entwickelt haben (`verlauf`) und welche Übungen dafür ausfallen, dazu Befunde aus `gesundheit.befunde`, die in dieser Woche enden oder geendet haben; ist eine Nachfrage fällig (`beschwerdenNachfragen` in `lage`), stell sie.
 6. Essensplan: Abweichungen, wenn sie sich an einem Tag oder Gericht häufen.
 7. Meilensteine der Woche, offene Messung (Taille einmal im Monat); im Modus ohne Wiegen nur Trainingsmeilensteine.
 8. **Nächster Fokus:** eine Sache, konkret und machbar.

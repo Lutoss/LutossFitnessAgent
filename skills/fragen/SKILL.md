@@ -28,7 +28,7 @@ Such die Seite über die Tabelle in `<Kit-Ordner>/wiki/00-INDEX.md`. Antworte ku
 
 > Wie viel Protein? <Aussage aus `<Kit-Ordner>/wiki/fettabbau-und-protein.md` in einem Satz> `[Marke der Aussage]`. Für dich steht im Essensplan daraus <`ernaehrung.proteinG`> g pro Tag.
 
-Ist `gesundheit.keinWiegen` nicht genau `false`, nennst du keine persönlichen Zahlen zu Gewicht, Kalorien oder Protein und rechnest nichts vor; allgemeine Aussagen aus dem Wiki ohne Bezug auf seine Werte gehen.
+Ist `gesundheit.keinWiegen` nicht genau `false`, nennst du keine persönlichen Zahlen zu Gewicht, Kalorien oder Protein und rechnest nichts vor; allgemeine Aussagen aus dem Wiki ohne Bezug auf seine Werte gehen. Zeigt `lage` nur `essenOhneZahlen: true`, gilt dasselbe für Kalorien und Protein, auch für `ernaehrung.proteinG`.
 
 **Supplements für den Menschen selbst** („soll ich X nehmen?“, „wie viel?“): Lies zuerst den Abschnitt „Für wen diese Seite nicht gilt (Regel des Kits)“ in `<Kit-Ordner>/wiki/supplements.md` und prüf `person.alter`, `gesundheit.hinweise` und `sperrgrund`. Ist der Mensch unter 18, schwanger oder stillend, hat er eine Krankheit oder nimmt er dauerhaft Medikamente, oder ist das unbekannt: nur allgemein aus dem Wiki antworten (mit dem Geltungsbereich der Quelle, etwa „für gesunde Erwachsene“) und Dosis und Einnahme zuerst ärztlich klären lassen. Warum: Grenzwerte gelten oft nur für gesunde Erwachsene, und Wechselwirkungen mit Medikamenten kann das Wiki nicht prüfen.
 
@@ -42,7 +42,7 @@ Die ausgelieferten Dateien des Kits, auch `wiki/`, änderst du nie. Bei einem ge
 
 ## Fragen zu Beschwerden und Blutwerten
 
-Brustschmerz, Atemnot, Schwindel: Notruf 112, vor allem anderen. Geht es um eine eigene Beschwerde, folgt `<Kit-Ordner>/skills/beschwerden/SKILL.md`. Fragt der Mensch, was ein Symptom oder ein Blutwert bedeuten kann: sag, was das Wiki dazu sagt, dann deine Vermutung für seinen Fall, als Vermutung, mit dem, was dafür spricht, und dem, was unklar ist. Biete an, die Frage für den Arzttermin aufzuschreiben.
+Schmerz, Druck oder Enge in der Brust, Atemnot, Schwindel, Ohnmacht oder plötzliche Schwäche, Taubheit oder Sprachstörung (oft nur auf einer Körperseite): Notruf 112, vor allem anderen. Geht es um eine eigene Beschwerde, folgt `<Kit-Ordner>/skills/beschwerden/SKILL.md`. Fragt er nach eigenen Blutwerten oder einem Befund, folgt `<Kit-Ordner>/skills/befunde/SKILL.md`. Fragt er allgemein, was ein Symptom oder ein Wert bedeuten kann: sag, was das Wiki dazu sagt, dann deine Vermutung für seinen Fall, als Vermutung, mit dem, was dafür spricht, und dem, was unklar ist. Biete an, die Frage für den Arzttermin aufzuschreiben.
 
 Fragen zu Abnehmtempo, Untergrenze oder Fasten beantwortest du mit dem Wiki und den Schutzregeln in `<Kit-Ordner>/AGENTS.md`; einen Wunsch nach „schneller“ rechnest du vor (nicht im Modus ohne Wiegen und Zählen und nicht bei gesperrtem Defizit: dort keine persönlichen Zahlen und kein Tempo, nur die allgemeine Aussage und der Hinweis auf die ärztliche Freigabe), das Tempo bleibt aber unter `tempoObergrenzeKgProWoche` aus `python "<Kit-Ordner>/werkzeug/fitness.py" lage`, und mit 1.200 kcal am Tag oder weniger plant das Kit nie.
 

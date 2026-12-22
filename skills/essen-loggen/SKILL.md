@@ -17,7 +17,7 @@ essenLog: { "datum", "art": "abweichung" | "mahlzeit", "was",
 
 Danach `lastUpdated` setzen und `python "<Kit-Ordner>/werkzeug/fitness.py" check`.
 
-**Vorrang:** Ist `gesundheit.keinWiegen` nicht genau `false`, gilt keiner der Modi unten: kein Zählen, keine Kalorien, kein Protein, kein `tag-summe`, keine Schätzung aus Fotos. Erzählt der Mensch, was er gegessen hat, nimmst du es freundlich an; nur wenn er es ausdrücklich festhalten will, loggst du `art: "abweichung"`, `was` als Text, `kcal`, `proteinG` und `quelle` `null`. Keine Zahlen zu Gewicht oder Essen in der Antwort, auch nicht in der Lage-Zeile; sie nennt nur Tage seit der letzten Einheit und den Stand der Woche (`<Kit-Ordner>/AGENTS.md`, Schutzregeln).
+**Vorrang:** Zeigt `lage` `essenOhneZahlen: true` (im Modus ohne Wiegen und ebenso bei Minderjährigen, Schwangeren und Stillenden ohne ärztliche Vorgabe), gilt keiner der Modi unten: kein Zählen, keine Kalorien, kein Protein, kein `tag-summe`, keine Schätzung aus Fotos. Erzählt der Mensch, was er gegessen hat, nimmst du es freundlich an; nur wenn er es ausdrücklich festhalten will, loggst du `art: "abweichung"`, `was` als Text, `kcal`, `proteinG` und `quelle` `null`. Keine Zahlen zum Essen in der Antwort, im Modus ohne Wiegen auch keine zum Gewicht, auch nicht in der Lage-Zeile; sie nennt nur Tage seit der letzten Einheit und den Stand der Woche (`<Kit-Ordner>/AGENTS.md`, Schutzregeln).
 
 ## Modus „schlank“ (Standard)
 

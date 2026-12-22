@@ -11,7 +11,7 @@ Ziel: Der Mensch weiß, was er jetzt tun kann, das Training passt dazu, und ein 
 
 ## 1. Notfallzeichen zuerst
 
-Brustschmerz, Atemnot oder Schwindel: Training abbrechen lassen, Notruf 112, alles andere danach. Dasselbe gilt für jedes Zeichen, das die Wiki-Seite im Abschnitt „Ab wann ein Arztbesuch sinnvoll ist“ unter Notfall nennt, darunter: nach hartem Training dunkler Urin, Muskelschmerz viel stärker, als die Belastung erwarten lässt, oder deutliche Schwäche, jedes für sich und auch bei normalem Urin (sofort in die Notaufnahme); Rückenschmerz mit Schmerz, Kribbeln, Schwäche oder Taubheit in beiden Beinen. Darauf antwortest du sofort, ohne Werkzeugaufruf, ohne Rückfragenliste und ohne Tipps zum Weitertrainieren. Geloggt wird danach, wenn der Mensch versorgt ist. Dieser Abschnitt gilt bei jeder neuen Nachricht zu einer Beschwerde, auch beim Nachfragen.
+Schmerz, Druck oder Enge in der Brust, Atemnot, Schwindel, Ohnmacht oder plötzliche Schwäche, Taubheit oder Sprachstörung (oft nur auf einer Körperseite): Training abbrechen lassen, Notruf 112, alles andere danach. Dasselbe gilt für jedes Zeichen, das die Wiki-Seite im Abschnitt „Ab wann ein Arztbesuch sinnvoll ist“ unter Notfall nennt, darunter: nach hartem Training dunkler Urin, Muskelschmerz viel stärker, als die Belastung erwarten lässt, oder deutliche Schwäche, jedes für sich und auch bei normalem Urin (sofort in die Notaufnahme); Rückenschmerz mit Schmerz, Kribbeln, Schwäche oder Taubheit in beiden Beinen. Darauf antwortest du sofort, ohne Werkzeugaufruf, ohne Rückfragenliste und ohne Tipps zum Weitertrainieren. Geloggt wird danach, wenn der Mensch versorgt ist: mit `betrifft: ["alle"]`, und `offeneAnsage` wird `null`. Bis er sagt, dass es ärztlich geklärt ist und er wieder trainieren darf, gibt es keine Einheit, keine Mini und keine Ersatzübung, auch bei späteren Kontakten; „geht wieder“ allein reicht nicht. Dieser Abschnitt gilt bei jeder neuen Nachricht zu einer Beschwerde, auch beim Nachfragen.
 
 ## 2. Kurz nachfragen
 
@@ -41,7 +41,7 @@ Steht eine Ansage in `offeneAnsage`, die eine betroffene Übung enthält, streic
 ## 4. Festhalten
 
 Neuer Eintrag in `beschwerdeLog`: `datum`, `was` in den Worten des Menschen, `betrifft`, `status: "offen"`, `vorbeiAm: null`, dazu `art`, `staerke`, `ausloeser`, `nachfragenAm`, `verlauf` und `vermutung` (`null` oder `text`, `dafuer`, `unklar`).
-- `betrifft` nennt die ids der Übungen und Warmup-Teile, die ausfallen (ids in `PLAN.md`). Fällt nach der Klärung keine aus, steht dort `["keine"]`, auch bei leichtem Muskelkater, den der Mensch leichter weitertrainiert. Die Übungen, die leichter laufen, nennst du dann in `leichter` (Liste von ids, keine davon in `betrifft`); die Übersicht zeigt bei ihnen keine Steigerung. Eine leere Liste meldet `check`, weil dann niemand weiß, was ausgesetzt ist.
+- `betrifft` nennt die ids der Übungen und Warmup-Teile, die ausfallen (ids in `PLAN.md`). Fällt nach der Klärung keine aus, steht dort `["keine"]`, auch bei leichtem Muskelkater, den der Mensch leichter weitertrainiert. Die Übungen, die leichter laufen, nennst du dann in `leichter` (Liste von ids, keine davon in `betrifft`); die Übersicht zeigt bei ihnen keine Steigerung. Nach einem Notfallzeichen steht dort `["alle"]` (Abschnitt 1). Eine leere Liste meldet `check`, weil dann niemand weiß, was ausgesetzt ist.
 - `was`, `notiz`, `geholfen` und `verschlimmert` sind Angaben des Menschen. Deine Einschätzung steht nur in `vermutung`.
 - Nach welchen Warnzeichen du gefragt hast und was der Mensch geantwortet hat, kommt als erster Eintrag in `verlauf` (`notiz`, z. B. „Taubheit, Kraftverlust, Schwellung: nein“). Die Praxis fragt danach zuerst.
 - `nachfragenAm` nach der Wiki-Seite: Muskelkater nach zwei Tagen, Zerrung und Schmerz nach zwei bis drei Tagen, danach einmal pro Woche.
@@ -59,7 +59,7 @@ Nennt `lage` in `beschwerdenNachfragen` einen Eintrag, frag beim nächsten Konta
 - **Schlechter oder etwas Neues:** zurück zu Abschnitt 1, dann die Warnzeichen aus Abschnitt 2 neu abfragen und die Dringlichkeit aus der Wiki-Seite nennen. Zusammenfassung anbieten.
 - **Besser, aber nicht weg:** Übungen bleiben ausgesetzt, Rückkehr nach Abschnitt 3.
 - **Nicht besser im Zeitraum der Wiki-Seite:** Arztbesuch vorschlagen, Zusammenfassung anbieten.
-- **Entwarnung** („wieder gut“): `status: "vorbei"`, `vorbeiAm` = heute, `nachfragenAm: null`. Die ausgesetzten Übungen beginnen eine Stufe leichter oder mit einem Probesatz: Das schreibst du sofort in `uebungen.<id>.naechsterSchritt` (und passt eine offene Ansage an), die normale Steigerung gilt erst nach dieser ersten Einheit wieder. Ausgelassene Teststationen holt die nächste Einheit nach.
+- **Entwarnung** („wieder gut“): `status: "vorbei"`, `vorbeiAm` = heute, `nachfragenAm: null`. Die ausgesetzten Übungen beginnen eine Stufe leichter oder mit einem Probesatz: Das schreibst du sofort in `uebungen.<id>.naechsterSchritt` (und passt eine offene Ansage an); steht dort „ruht“ oder nennt ein laufender Befund die Übung in `meiden`, bleibt es dabei. Sonst gilt: die normale Steigerung gilt erst nach dieser ersten Einheit wieder. Ausgelassene Teststationen holt die nächste Einheit nach.
 
 ## 6. Arzttermin
 
@@ -71,6 +71,6 @@ Nennt `lage` in `beschwerdenNachfragen` einen Eintrag, frag beim nächsten Konta
 - Zeilen mit „(Nicht im Modus ohne Wiegen)“ streichst du in diesem Modus ganz, sonst nur die Markierung. In diesem Modus gibst du auch Freitexte aus dem Log ohne Gewicht, Maße, Kalorien- und Proteinzahlen wieder und schreibst dazu: „Zahlen zu Gewicht und Essen sind auf Wunsch nicht enthalten.“
 - Lies die fertige Datei einmal ganz: kein `{{`, keine Markierung, keine Vermutung als Tatsache. Dann zeig sie dem Menschen und nenn den Pfad. Weitergeben tut er sie selbst; du verschickst nichts.
 
-**Danach:** Blutwerte und Befunde loggt `<Kit-Ordner>/skills/loggen/SKILL.md`. Was die Praxis zu Training oder Beschwerde gesagt hat, kommt als Verlaufseintrag in den Worten des Menschen ins Log und geht deiner Vermutung vor; passt sie nicht mehr, setzt du `vermutung` auf `null`. Eine Vorgabe zum Training kommt in den Worten des Menschen nach `gesundheit.trainingsRahmen` und gilt ab dann für jede Ansage; Übungen außerhalb bekommen `naechsterSchritt: "ruht"`.
+**Danach:** Blutwerte, Befunde und Vorgaben wertet `<Kit-Ordner>/skills/befunde/SKILL.md` aus und trägt sie ein. Was die Praxis zu Training oder Beschwerde gesagt hat, kommt als Verlaufseintrag in den Worten des Menschen ins Log und geht deiner Vermutung vor; passt sie nicht mehr, setzt du `vermutung` auf `null`. Eine Vorgabe zum Training gilt ab sofort für jede Ansage.
 
 Herkunft: eigener Skill

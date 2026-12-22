@@ -1,13 +1,13 @@
 ---
 name: loggen
-description: Gilt bei einer nackten Zahl (Gewicht), einer Messung, einer Aktivität, Blutwerten, einer Supplement-Änderung, einem neuen Gesundheitsumstand, einer ärztlichen Freigabe und erreichten Meilensteinen. Trägt in `tracking.json` ein und antwortet in ein bis drei Zeilen.
+description: Gilt bei einer nackten Zahl (Gewicht), einer Messung, einer Aktivität, einer Supplement-Änderung, einem neuen Gesundheitsumstand, einer ärztlichen Freigabe und erreichten Meilensteinen. Trägt in `tracking.json` ein und antwortet in ein bis drei Zeilen.
 ---
 
 **Kit-Ordner:** `${CLAUDE_PLUGIN_ROOT}`. Steht hier wörtlich ein Platzhalter mit Dollarzeichen, dann ist der Kit-Ordner der Ordner zwei Ebenen über dieser Datei (der Ordner, in dem `skills/`, `wiki/` und `werkzeug/` liegen); hat dir der Start-Hook einen Kit-Ordner genannt, gilt der. `AGENTS.md`, `wiki/`, `werkzeug/`, `vorlagen/` liegen im Kit-Ordner; die persönlichen Dateien (`profile.json`, `tracking.json`, `PLAN.md`, `beschluesse.md`, `mahlzeiten.md`, `essensplan/`) im Arbeitsordner. Hast du die `AGENTS.md` des Kits in dieser Sitzung noch nicht im Kontext, lies sie zuerst. Das Werkzeug startest du im Arbeitsordner: `python "<Kit-Ordner>/werkzeug/fitness.py" <Befehl>`.
 
 # Loggen
 
-Jede Eingabe wird ein Eintrag im passenden Log, chronologisch eingeordnet. Gibt es für das Datum schon einen Eintrag derselben Art, frag, ob er ersetzt oder ergänzt wird (Gewicht: eigene Regel unten). Danach `lastUpdated` setzen und `python "<Kit-Ordner>/werkzeug/fitness.py" check`; Befunde behebst du vor der Antwort. Geloggt wird nur, was der Mensch bestätigt hat.
+Jede Eingabe wird ein Eintrag im passenden Log, chronologisch eingeordnet. Gibt es für das Datum schon einen Eintrag derselben Art, frag, ob er ersetzt oder ergänzt wird (Gewicht: eigene Regel unten; verschiedene Laborwerte oder verschiedene Beschwerden vom selben Tag sind getrennte Einträge, keine Dubletten). Danach `lastUpdated` setzen und `python "<Kit-Ordner>/werkzeug/fitness.py" check`; Befunde behebst du vor der Antwort. Geloggt wird nur, was der Mensch bestätigt hat; deine eigene Einschätzung steht nur in den Feldern `vermutung` und `auswertung`.
 
 Jede Antwort endet mit der Lage-Zeile aus `python "<Kit-Ordner>/werkzeug/fitness.py" lage`: Tage seit der letzten Einheit, Woche x/Mindestziel. Ausnahme: Notfall und akuter Schmerz kommen zuerst (`<Kit-Ordner>/skills/beschwerden/SKILL.md`).
 
@@ -30,7 +30,7 @@ essenLog:       { "datum", "art": "abweichung" | "mahlzeit", "was",
                   "kcal": 650 | null, "proteinG": 45 | null,
                   "quelle": "Etikett" | "geschätzt" | "Plan" | null }
 supplementLog:  { "datum", "aenderung" }
-beschwerdeLog:  { "datum", "was", "betrifft": ["<Übungs-id>"] | ["keine"], "status": "offen" | "vorbei", "vorbeiAm": null,
+beschwerdeLog:  { "datum", "was", "betrifft": ["<Übungs-id>"] | ["keine"] | ["alle"], "status": "offen" | "vorbei", "vorbeiAm": null,
                   "leichter": ["<Übungs-id>"],
                   "art": "muskelkater" | "zerrung" | "schmerz" | "sonstiges", "staerke": 0-10 | null, "ausloeser": Text | null,
                   "nachfragenAm": Datum | null,
@@ -81,7 +81,7 @@ Hat sich danach etwas gelockert, folgt die **Rückkehr**, in dieser Reihenfolge:
 4. **Essen:** Mit einem Schnitt in `lage` geht es weiter mit `<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt 3, Ablauf (a) oder (d); dort endet auch die offene Erhaltungspause. Ohne Schnitt zuerst wieder wiegen, wenn `keinWiegen` genau `false` ist.
 5. Beschluss in `beschluesse.md`, `check`, Übersicht wie oben. Sag in zwei Sätzen, was jetzt wieder gilt und was geschützt bleibt.
 
-**Blutwerte** → je Wert ein Eintrag in `laborLog` mit Datum des Befunds, `wert` (Name), `ergebnis`, `einheit` und `referenz` (Bereich des Labors, wörtlich). Werte außerhalb des Referenzbereichs nennst du als solche und bietest an, sie mit einer passenden Frage in die Liste oder Zusammenfassung für den Arzttermin aufzunehmen (`<Kit-Ordner>/skills/beschwerden/SKILL.md`, Abschnitt 6). Eine Vermutung, woran es liegen könnte, ist erlaubt, als Vermutung mit Gründen. Danach Supplements aus `profile.json` gegen `<Kit-Ordner>/wiki/supplements.md` durchgehen, zuerst mit der Prüfung auf Risikogruppen und Unbekanntes aus `<Kit-Ordner>/skills/fragen/SKILL.md`, Absatz „Supplements für den Menschen selbst“; erst dann Vorschläge, jeder mit Marke aus dem Wiki.
+**Blutwerte, Arztbefund, ärztliche Vorgabe zum Training oder Essen** → `<Kit-Ordner>/skills/befunde/SKILL.md`.
 
 **Supplement geändert** → `supplementLog` mit `aenderung` als Satz, dazu `profile.json`, `supplements.nimmt` anpassen und `supplements.stand` auf heute.
 
