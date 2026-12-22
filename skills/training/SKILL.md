@@ -12,7 +12,7 @@ Grundlage: `PLAN.md` (Begriffe, Einheiten, „Welche Einheit heute“, Einstiegs
 ## Zuerst: Notfall und Schmerz
 
 Steht in der Nachricht ein Notfallzeichen oder ein akuter Schmerz, antwortest du darauf, bevor du `lage` aufrufst, eine offene Ansage klärst oder Dateien liest, die du dafür nicht brauchst:
-- Schmerz, Druck oder Enge in der Brust, Atemnot, Schwindel, Ohnmacht oder plötzliche Schwäche, Taubheit oder Sprachstörung (oft nur auf einer Körperseite): Training sofort abbrechen lassen und an den Notruf 112 verweisen. Danach keine Einheit, auch keine leichte, bis der Mensch sagt, dass es ärztlich geklärt ist (`<Kit-Ordner>/skills/beschwerden/SKILL.md`, Abschnitt 1).
+- Schmerz, Druck oder Enge in der Brust, Atemnot, Schwindel, Ohnmacht oder plötzliche Schwäche, Taubheit oder Sprachstörung (oft nur auf einer Körperseite): Training sofort abbrechen lassen und an den Notruf 112 verweisen. Direkt nach dieser Antwort trägst du den Trainingsstopp ein (`<Kit-Ordner>/skills/beschwerden/SKILL.md`, Abschnitt 1), ohne auf eine Rückmeldung zu warten. Danach keine Einheit, auch keine leichte, bis der Mensch sagt, dass es ärztlich geklärt ist.
 - Akuter Schmerz in einer Übung: diese Übung beenden, dann `<Kit-Ordner>/skills/beschwerden/SKILL.md`; der Rest der Einheit geht nur ohne den betroffenen Bereich weiter.
 
 ## Vor jeder Ansage

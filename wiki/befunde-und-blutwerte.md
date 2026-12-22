@@ -36,7 +36,7 @@ Die Zahlen unten sind Orientierungswerte für Erwachsene. Weicht der Laborbefund
 ### TSH (Schilddrüse)
 - TSH steuert die Schilddrüse: 0,3–3,5 mU/l, ab 50 Jahren bis 4,5. Hoch deutet auf Unterfunktion, niedrig auf Überfunktion; beurteilt wird es mit fT3 und fT4. Es schwankt über den Tag. `[geprüft]` [IQWiG, TSH](https://www.gesundheitsinformation.de/thyreoidea-stimulierendes-hormon-tsh.html)
 - Ab wann ein erhöhter Wert zählt, ist unter Fachleuten strittig (2,5 oder über 4 mU/l). Starkes Übergewicht kann TSH erhöhen; leicht erhöht und ohne Beschwerden wird es meist nicht behandelt. `[geprüft]` [IQWiG, latente Unterfunktion](https://www.gesundheitsinformation.de/hat-es-vorteile-eine-latente-schilddruesenunterfunktion-zu-behandeln.html)
-- Biotin kann den Bluttest verfälschen; biotinhaltige Mittel werden ab dem Tag vor dem Test weggelassen. `[geprüft]` [IQWiG, Schilddrüsenhormone](https://www.gesundheitsinformation.de/schilddruesenhormone-richtig-einnehmen.html)
+- Biotin kann den Bluttest verfälschen; biotinhaltige Nahrungsergänzungsmittel werden ab dem Tag vor dem Test weggelassen. `[geprüft]` [IQWiG, Schilddrüsenhormone](https://www.gesundheitsinformation.de/schilddruesenhormone-richtig-einnehmen.html)
 
 ### Nüchternglukose und HbA1c
 - Nüchtern (mindestens 8 Stunden nur Wasser): unter 100 mg/dl (5,6 mmol/l) kein Diabetes, 100–125 mg/dl (5,6–6,9) erhöhtes Risiko, ab 126 mg/dl (7,0) Verdacht auf Diabetes. Für die Diagnose braucht es mindestens zwei Messungen. Abnehmen, mehr Bewegung und anderes Essen können den Nüchternwert senken. `[geprüft]` [IQWiG, Nüchternblutzucker](https://www.gesundheitsinformation.de/nuechternblutzucker.html)
@@ -81,13 +81,14 @@ Die Zahlen unten sind Orientierungswerte für Erwachsene. Weicht der Laborbefund
 ### Typ-2-Diabetes
 - Krafttraining: 2 bis 3 Sätze pro Muskelgruppe, 15 bis 20 Wiederholungen bei 50–65 % der Maximalkraft; dazu Ausdauer wie Gehen, Radfahren, Schwimmen. Vor intensiven Programmen steht eine Herzuntersuchung. `[geprüft]` [DDG 2025](https://www.ddg.info/fileadmin/user_upload/05_Behandlung/01_Leitlinien/Praxisempfehlungen/2025/PE_Diabetes___Sport_2025.pdf)
 - Mit Insulin oder Mitteln, die Insulin freisetzen (z. B. Sulfonylharnstoffe), kann Sport eine Unterzuckerung auslösen, auch Stunden später. Betablocker können die Warnzeichen verdecken. `[geprüft]` [ADA 2016](https://pmc.ncbi.nlm.nih.gov/articles/PMC6908414/)
-- Unter Insulin wird vor, während und nach dem Sport gemessen; üblich sind Startwerte von 126–180 mg/dl (7,0–10,0 mmol/l). Über 270 mg/dl (15 mmol/l) erst Ketone messen: ab 0,6 mmol/l nur leicht und kurz, ab 1,5 mmol/l gar nicht. `[geprüft]` [DDG 2025](https://www.ddg.info/fileadmin/user_upload/05_Behandlung/01_Leitlinien/Praxisempfehlungen/2025/PE_Diabetes___Sport_2025.pdf)
+- Wer Insulin spritzt, misst vor, während und nach dem Sport. `[geprüft]` [DDG 2025](https://www.ddg.info/fileadmin/user_upload/05_Behandlung/01_Leitlinien/Praxisempfehlungen/2025/PE_Diabetes___Sport_2025.pdf)
+- Regel des Kits: Startwerte und Ketongrenzen für das Training nennt nur das eigene Diabetesteam; die Zahlen der DDG dazu stehen im Abschnitt zu Typ 1. Ohne solche Angaben wird unter Insulin bei hohem Blutzucker nicht trainiert, sondern nachgefragt. `[Einschätzung]` [DDG 2025](https://www.ddg.info/fileadmin/user_upload/05_Behandlung/01_Leitlinien/Praxisempfehlungen/2025/PE_Diabetes___Sport_2025.pdf)
 - Bei fortgeschrittener Netzhauterkrankung ist hartes Krafttraining verboten, die DDG hält Krafttraining dann überhaupt für ungeeignet. Bei einem offenen Fußgeschwür pausiert das Training. `[geprüft]` [AHA 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC11209834/) · [DDG 2025](https://www.ddg.info/fileadmin/user_upload/05_Behandlung/01_Leitlinien/Praxisempfehlungen/2025/PE_Diabetes___Sport_2025.pdf)
 
 ### Arthrose an Knie oder Hüfte
 - Schonen ist falsch, Bewegung ist bei Kniearthrose die wichtigste Behandlung. Mehr als 5 % Gewichtsverlust bessert Beweglichkeit und Schmerz etwas. `[geprüft]` [IQWiG, Kniearthrose](https://www.gesundheitsinformation.de/kniearthrose-gonarthrose.html)
 - Hüfte: 2- bis 3-mal pro Woche etwa 45 Minuten kräftigen, dehnen, Ausdauer ohne ruckartige Bewegung. Zu viel war es bei Schmerz über 5 von 10, stundenlangem Nachschmerz oder geschwollenem Gelenk am Folgetag. `[geprüft]` [IQWiG, Hüftarthrose](https://www.gesundheitsinformation.de/hueftarthrose-was-kann-ich-selbst-fuer-meine-hueftgelenke-tun.html)
-- Regel des Kits: Diese Schmerzgrenze gilt nur bei ärztlich festgestellter Arthrose. Neuer oder ungeklärter Gelenkschmerz folgt [kleine-beschwerden.md](kleine-beschwerden.md). `[Einschätzung]` [IQWiG, Hüftarthrose](https://www.gesundheitsinformation.de/hueftarthrose-was-kann-ich-selbst-fuer-meine-hueftgelenke-tun.html)
+- Regel des Kits: Diese Schmerzgrenze hilft, eine Einheit einzuordnen. Trotz leichtem Schmerz weitertrainieren gilt nur bei ärztlich festgestellter Arthrose und nur, wenn die Praxis es erlaubt hat; sonst fällt die schmerzende Übung aus. Neuer oder ungeklärter Gelenkschmerz folgt [kleine-beschwerden.md](kleine-beschwerden.md). `[Einschätzung]` [IQWiG, Hüftarthrose](https://www.gesundheitsinformation.de/hueftarthrose-was-kann-ich-selbst-fuer-meine-hueftgelenke-tun.html)
 
 ### Bandscheibe und chronischer Rückenschmerz
 - Ab 3 Monaten Dauer senkt Bewegung den Schmerz um etwa 15 von 100 Punkten: Rumpf und Hüfte kräftigen, Pilates, Yoga, Gehen, etwa jeden zweiten Tag 30 bis 60 Minuten. Anfangs kann es vorübergehend mehr schmerzen. `[geprüft]` [IQWiG, Rückenschmerz](https://www.gesundheitsinformation.de/warum-bewegung-bei-rueckenschmerzen-wichtig-ist.html)
@@ -98,7 +99,7 @@ Die Zahlen unten sind Orientierungswerte für Erwachsene. Weicht der Laborbefund
 - Die Fachgesellschaft empfiehlt 1.000 mg Kalzium am Tag insgesamt und 800 I.E. Vitamin D, wenn nötig als Präparat; gesund.bund.de sieht für die meisten keinen Nutzen von Präparaten und ein Risiko für Nierensteine. `[umstritten]` [DVO 2023](https://leitlinien.dv-osteologie.org/wp-content/uploads/2024/04/Kurzfassung-Leitlinie-DVO-2023-V2.2.pdf) · [gesund.bund.de, Osteoporose](https://gesund.bund.de/osteoporose)
 
 ### Herzkrankheit
-- Vor dem Trainingsbeginn klärt die Praxis die Belastbarkeit, meist mit Belastungs-EKG. Bei stabiler Krankheit und niedrigem Risiko: mindestens 2 Stunden Ausdauer pro Woche bei 55–70 % der Leistungsfähigkeit. Instabil heißt: kein Training. `[geprüft]` [NVL KHK 2024](https://www.leitlinien.de/themen/khk/pdf/khk-vers7-0.pdf)
+- Vor dem Trainingsbeginn klärt die Praxis die Belastbarkeit, meist mit Belastungs-EKG. Bei stabiler koronarer Herzkrankheit und niedrigem Risiko: mindestens 2 Stunden Ausdauer pro Woche bei 55–70 % der Leistungsfähigkeit. Instabil heißt: kein Training. `[geprüft]` [NVL KHK 2024](https://www.leitlinien.de/themen/khk/pdf/khk-vers7-0.pdf)
 - Regel des Kits: Ohne ärztliche Freigabe mit Angaben zur Belastung schreibt die KI bei Herzkrankheit keinen Trainingsplan. `[Einschätzung]` [NVL KHK 2024](https://www.leitlinien.de/themen/khk/pdf/khk-vers7-0.pdf)
 
 ### Asthma
@@ -128,7 +129,7 @@ Die Zahlen unten sind Orientierungswerte für Erwachsene. Weicht der Laborbefund
 - Regel des Kits: Jeder Wert außerhalb des Laborbereichs, der noch nicht besprochen ist, kommt auf die Liste für die Praxis. Bei Beschwerden, deutlicher Abweichung oder Verschlechterung rät sie, zeitnah anzurufen. `[Einschätzung]` [IQWiG, Laborwerte](https://www.gesundheitsinformation.de/laborwerte-richtig-verstehen.html)
 - Regel des Kits: Kein Supplement gegen einen auffälligen Wert ohne Rücksprache, wenn eine Krankheit oder ein Medikament im Spiel sein kann. `[Einschätzung]` [IQWiG, Eisenmangel behandeln](https://www.gesundheitsinformation.de/wie-laesst-sich-ein-eisenmangel-behandeln.html) · [IQWiG, Cholesterin](https://www.gesundheitsinformation.de/erhoehte-cholesterinwerte.html)
 - Regel des Kits: Eisen nie auf Verdacht, auch nicht bei Müdigkeit oder veganem Essen. `[Einschätzung]` [IQWiG, Eisenmangel](https://www.gesundheitsinformation.de/eisenmangel-und-eisenmangel-anaemie.html)
-- Regel des Kits: Über 180/110 mmHg fällt jedes Training aus, nicht nur Kraft. Ohne Beschwerden am selben Tag Praxis oder 116 117. Bei einem Notfallzeichen im Training abbrechen und 112 rufen, wie in [kleine-beschwerden.md](kleine-beschwerden.md). `[Einschätzung]` [AHA 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC11209834/)
+- Regel des Kits: Über 180/110 mmHg fällt jedes Training aus, nicht nur Kraft. Ohne Beschwerden am selben Tag Praxis oder 116 117; trainiert wird erst wieder, wenn es ärztlich geklärt ist. Bei einem Notfallzeichen im Training abbrechen und 112 rufen, wie in [kleine-beschwerden.md](kleine-beschwerden.md). `[Einschätzung]` [AHA 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC11209834/)
 
 ## Offen
 - Wie lange vor einer normalen Blutabnahme hartes Training ruhen soll, regelt keine gelesene Leitlinie; die Woche stammt aus einer kleinen Studie an ungeübten Männern.
@@ -136,4 +137,4 @@ Die Zahlen unten sind Orientierungswerte für Erwachsene. Weicht der Laborbefund
 - Für Schilddrüsenunterfunktion und Eisenmangelanämie wurde keine Leitlinie mit Trainingsvorgaben gefunden.
 - Für hohen Blutzucker ohne Beschwerden nennt keine gelesene Quelle eine feste Zahl, ab der noch am selben Tag Hilfe nötig ist.
 - Die Leitlinie zum Training gegen Knochenbrüche (AWMF 183-002) ließ sich nicht laden.
-- Ob die Ketongrenzen auch ohne Insulin so gelten, klärt das Diabetesteam.
+- Für Typ-2-Diabetes nennt keine gelesene Quelle feste Startwerte oder Ketongrenzen für das Training.

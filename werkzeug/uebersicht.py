@@ -20,6 +20,7 @@ GEWICHT_TAGE = 84   # zwölf Wochen
 EINHEIT_WOCHEN = 8
 KG_MAX = 1000.0     # darüber zeichnet das Diagramm nicht
 LEER = '<p class="leer">Noch keine Einträge</p>'
+PROTEIN_AUSGESETZT = "ausgesetzt, mit der Praxis klären"
 OHNE_ZAHLEN = "Essen ohne Zahlen: Ideen für Mahlzeiten auf Zuruf."
 RAHMEN_KLAEREN = '<p class="hinweis">Erst den erlaubten Rahmen klären.</p>'
 # im Modus ohne Wiegen nur diese Meilensteine, mit festem Text, ohne Bezug zu Gewicht, Maßen oder Essen
@@ -287,7 +288,7 @@ class Aussetzungen:
         self.meiden, self.begrenzt = set(), set()
         self.staende = daten.get("uebungen") if isinstance(daten.get("uebungen"), dict) else {}
         gesundheit = F.abschnitt(profil, "gesundheit")
-        self.unklar |= gesundheit.get("befunde") is not None and not isinstance(gesundheit["befunde"], list)
+        self.unklar |= not isinstance(gesundheit.get("befunde", []), list)
         for befund in F.liste(gesundheit, "befunde"):
             meiden, begrenzt = (befund.get(k) if isinstance(befund, dict) else None for k in ("meiden", "begrenzt"))
             lesbar = all(isinstance(x, list) and all(isinstance(i, str) and i in self.bekannt for i in x)
@@ -318,48 +319,52 @@ class Aussetzungen:
             else:
                 self.ids |= ids
 
-    def gilt_fuer(self, uid):
-        uid = self.uebung(uid)
-        return self.unklar or uid in self.ids or bool(self.ids and uid not in self.bekannt)
+    def trifft(self, uid, ids):
+        """True, wenn ids die Übung nennt oder etwas nennt, während die Übung unbekannt ist."""
+        namen = self.namen(uid)
+        return bool(namen & ids or ids and not namen & self.bekannt)
 
-    def uebung(self, uid):
-        """Test-ids stehen für ihre Übung, z. B. gobletSquat für kniebeuge."""
-        return uid if uid in self.bekannt else F.TEST_ZU_UEBUNG.get(uid, uid)
+    def namen(self, uid):
+        """Eine Test-id zählt immer auch als ihre Übung, z. B. gobletSquat als kniebeuge."""
+        return {uid, F.TEST_ZU_UEBUNG.get(uid, uid)}
 
     def faellt_aus(self, uid):
         """Text, wenn die Übung gar nicht läuft, sonst None. Eine ruhende Übung bleibt es auch nach einer Entwarnung."""
-        if self.gilt_fuer(uid):
+        if self.unklar or self.trifft(uid, self.ids):
             return AUSGESETZT
-        uid = self.uebung(uid)
-        if uid in self.meiden or self.meiden and uid not in self.bekannt:
+        if self.trifft(uid, self.meiden):
             return WEGEN_BEFUND
-        stand = self.staende.get(uid)
-        schritt = stand.get("naechsterSchritt") if isinstance(stand, dict) else None
-        return RUHT if isinstance(schritt, str) and re.match(r"\W*ruht\b", schritt, re.IGNORECASE) else None
+        for name in self.namen(uid):
+            stand = self.staende.get(name)
+            schritt = stand.get("naechsterSchritt") if isinstance(stand, dict) else None
+            if isinstance(schritt, str) and re.match(r"\W*ruht\b", schritt, re.IGNORECASE):
+                return RUHT
+        return None
 
     def statt_schritt(self, uid, letztes):
         """Text statt des nächsten Schritts oder None; letztes ist das Datum der letzten Ausführung."""
         aus = self.faellt_aus(uid)
         if aus:
             return aus
-        uid = self.uebung(uid)
-        if uid in self.leichter:
+        namen = self.namen(uid)
+        if namen & set(self.leichter):
             return LEICHTER
-        if any(letztes is None or letztes < vorbei or letztes == beginn for beginn, vorbei in self.vorbei.get(uid, ())):
+        if any(letztes is None or letztes < vorbei or letztes == beginn
+               for name in namen for beginn, vorbei in self.vorbei.get(name, ())):
             return WIEDEREINSTIEG
-        return BEGRENZT if uid in self.begrenzt else None
+        return BEGRENZT if namen & self.begrenzt else None
 
     def statt_ansage(self, uid, ansage):
         """Text statt Stufe und Soll einer Ansage oder None; eine jüngere Ansage kennt die Beschwerde schon."""
         aus = self.faellt_aus(uid)
         if aus:
             return aus
-        uid = self.uebung(uid)
-        if uid in self.leichter and ansage <= self.leichter[uid]:
+        namen = self.namen(uid)
+        if any(ansage <= self.leichter[name] for name in namen & set(self.leichter)):
             return LEICHTER
-        if any(ansage < vorbei for _, vorbei in self.vorbei.get(uid, ())):
+        if any(ansage < vorbei for name in namen for _, vorbei in self.vorbei.get(name, ())):
             return WIEDEREINSTIEG
-        return BEGRENZT if uid in self.begrenzt else None
+        return BEGRENZT if namen & self.begrenzt else None
 
 
 def abschnitt_naechste(daten, profil, ausgesetzt, heute, kein_wiegen):
@@ -443,8 +448,12 @@ def abschnitt_essen(ordner, daten, profil, lage, heute):
         if F.ziel_befund(profil, grenzen):
             ziel = ZIEL_OHNE_GRENZE if grenzen.profil_untergrenze is None else ZIEL_UNTER_GRENZE
         untergrenze = f"{F.deutsch(grenze)} kcal" if grenze is not None else None
-    werte = [("Phase", m(lage["phase"])), ("Ziel", ziel),
-             ("Protein", f'{zahl_text(ernaehrung.get("proteinG"))} g' if F.endlich(ernaehrung.get("proteinG")) else None),
+    protein = F.protein_ziel(profil)
+    if F.abschnitt(profil, "gesundheit").get("proteinzielAusgesetzt") is True:
+        protein_text = PROTEIN_AUSGESETZT
+    else:
+        protein_text = f"{zahl_text(protein)} g" if F.endlich(protein) else None
+    werte = [("Phase", m(lage["phase"])), ("Ziel", ziel), ("Protein", protein_text),
              ("Untergrenze", untergrenze)]
     teile = ['<dl class="werte">' + "".join(f"<dt>{t}</dt><dd>{w if w else 'noch nicht festgelegt'}</dd>"
                                             for t, w in werte) + "</dl>"]

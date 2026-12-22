@@ -176,7 +176,7 @@ Jede Rückmeldung zu einer Übung landet im Log: `gern`, `neutral`, `ungern`, da
 Der Essensplan startet, wenn der Mensch es sagt, unabhängig von allen anderen Meilensteinen.
 
 - **Phase A:** essen wie gewohnt, morgens wiegen und die Zahl schicken. Der Sieben-Tage-Schnitt dieser Zeit ist die Grundlage für die Mengen.
-- **Phase B:** Ein Essensplan mit Zahlen läuft, als Defizit oder bei gesperrtem Defizit als Erhaltung: Wochenplan mit Einkaufsliste in `essensplan/`. Protein und Mengen, im Defizit auch das Tempo, legt die KI beim Start mit dem Menschen fest; bei Erhaltung gibt es kein Tempo (Wiki des Kits, Seite `fettabbau-und-protein.md`). Ziel im Defizit: Fett runter, Muskeln halten, Kraft möglichst weiter steigern.
+- **Phase B:** Ein Essensplan mit Zahlen läuft, als Defizit oder bei gesperrtem Defizit als Erhaltung: Wochenplan mit Einkaufsliste in `essensplan/`. Protein (bei Nierenkrankheit klärt es zuerst die Praxis) und Mengen, im Defizit auch das Tempo, legt die KI beim Start mit dem Menschen fest; bei Erhaltung gibt es kein Tempo (Wiki des Kits, Seite `fettabbau-und-protein.md`). Ziel im Defizit: Fett runter, Muskeln halten, Kraft möglichst weiter steigern.
 - **Kriterien:** schnell, Meal Prep
 - **Bausteine:** `mahlzeiten.md` im Arbeitsordner, angelegt beim ersten Essensplan als Kopie der Vorlage `mahlzeiten.md` aus dem Kit-Ordner.
 - **Log:** Modus laut `profile.json` (`ernaehrung.logModus`); jeder Tagesplan wird aus seinen Zutaten neu gerechnet.

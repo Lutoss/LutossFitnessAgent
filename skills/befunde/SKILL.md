@@ -13,6 +13,8 @@ Ziel: Was die Praxis festgestellt hat, macht das Training und das Essen besser, 
 
 Nennt der Mensch ein Notfallzeichen oder einen Wert, den die Wiki-Seite unter „Akut: sofort oder am selben Tag“ führt: das zuerst, in einem Satz, mit 112, Notaufnahme, Praxis oder 116 117. Alles andere danach.
 
+**Kein Training bis zur Klärung:** Gehört der Wert zum Akut-Teil oder verbietet das Wiki damit jedes Training (etwa Blutdruck über 180/110 mmHg, auch ohne Beschwerden), trägst du direkt nach der Antwort einen Eintrag in `beschwerdeLog` ein: `was` mit dem Wert, `betrifft: ["alle"]`, `offeneAnsage` wird `null`. Eine Unterzuckerung gehört dazu, bis die Praxis gesagt hat, wie er mit Training umgehen soll. Der Eintrag endet nur, wenn der Mensch sagt, dass es ärztlich geklärt ist und er wieder trainieren darf; ein besserer Wert allein oder ein `trainingsRahmen` hebt ihn nicht auf.
+
 ## 2. Aufnehmen
 
 - **Blutwert:** je Wert ein Eintrag in `laborLog`, auch wenn viele vom selben Tag sind, mit Datum der Blutabnahme, `wert` (Name), `ergebnis`, `einheit`, `referenz` (Bereich des Labors, wörtlich). Fehlt Einheit oder Referenzbereich, frag nach der ganzen Zeile des Laborberichts; ohne sie wertest du nicht aus und schätzt nichts dazu.
@@ -27,7 +29,9 @@ Nennt der Mensch ein Notfallzeichen oder einen Wert, den die Wiki-Seite unter �
 
 Hier steht nur, was eine Ärztin, ein Arzt oder ein Labor festgestellt hat, auch wenn der Mensch es dir mündlich weitergibt. Was er selbst vermutet („ich glaube, ich habe Arthrose“), kommt als seine Vermutung gekennzeichnet nach `gesundheit.hinweise` oder als Beschwerde ins Log. „Vier Wochen nicht über Kopf“ bekommt `giltAb` und `giltBis`; ist der Beginn oder das Ende unklar oder verlangt die Praxis eine Kontrolle davor, frag nach und lass `giltBis` auf `null`. Fotos und Berichte liest du nur, wenn der Mensch dich darum bittet; Namen, Adressen und Versicherungsnummern übernimmst du nicht. Eine laufende Beschwerde ohne Befund gehört nach `<Kit-Ordner>/skills/beschwerden/SKILL.md`.
 
-**Schutz geht vor:** Steht der Befund auf der Ausschlussliste in `<Kit-Ordner>/AGENTS.md` (Krankheit oder Medikamente, die Gewicht, Blutzucker oder Herz betreffen, Schwangerschaft, Essstörung, Untergewicht), folgt zuerst `<Kit-Ordner>/skills/loggen/SKILL.md`, „Neuer Gesundheitsumstand“, ganz; dann geht es hier weiter. Deutet ein auffälliger Wert auf so etwas hin (etwa Blutzucker) und hat die Praxis ihn noch nicht eingeordnet, sperrst du bis dahin nur das Defizit, mit denselben Schritten und dem `sperrgrund` „<Wert> noch nicht eingeordnet“; `keinWiegen` bleibt, wie es ist.
+**Schutz geht vor:** Steht der Befund auf der Ausschlussliste in `<Kit-Ordner>/AGENTS.md` (Krankheit oder Medikamente, die Gewicht, Blutzucker oder Herz betreffen, Schwangerschaft, Essstörung, Untergewicht), folgt zuerst `<Kit-Ordner>/skills/loggen/SKILL.md`, „Neuer Gesundheitsumstand“, ganz; dann geht es hier weiter. Deutet ein auffälliger Wert auf so etwas hin (etwa Blutzucker) und hat die Praxis ihn noch nicht eingeordnet, sperrst du bis dahin das Defizit, mit denselben Schritten und dem `sperrgrund` „<Wert> noch nicht eingeordnet“; `keinWiegen` bleibt, wie es ist. Verlangt Abschnitt 1 einen Trainingsstopp, gilt er zusätzlich.
+
+**Nierenkrankheit oder ungeklärt niedrige eGFR:** `gesundheit.proteinzielAusgesetzt: true` und `ernaehrung.proteinG: null`, sofort und auch ohne Defizitsperre; Kreatin pausiert (sag es ihm). Kein Ablauf legt ein neues Proteinziel fest, bis die Praxis gesagt hat, wie viel Protein passt. Dann kommt ihre Angabe wörtlich in `vorgabe`, die Zahl nach `proteinG` und `proteinzielAusgesetzt: false`. Läuft ein Essensplan, planst du die kommenden Tage ohne Proteinziel um (`<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt 3).
 
 ## 3. Auswerten
 
@@ -53,7 +57,7 @@ Geh dafür jede Übung nach ihrer Bewegung durch, nicht nach dem Namen: Pool, Wa
 `meiden`: Die Übung fällt aus. `begrenzt`: Sie läuft nur so, wie es in `folge` steht, ohne weitere Steigerung darüber hinaus. Eine id steht nur in einer der beiden Listen. Dann:
 1. Vorschlag in höchstens fünf Zeilen zeigen; nach dem Ja eintragen. Einschränkungen aus einer ärztlichen Vorgabe gelten sofort.
 2. In `PLAN.md`, „Was wegen Befunden gilt“, je Befund eine Zeile: seit wann, was, was deshalb anders ist, bis wann. Ersatz für ausfallende Übungen nach `<Kit-Ordner>/skills/start/SKILL.md`, Abschnitt 10.
-3. `naechsterSchritt` der betroffenen Übungen und eine offene Ansage anpassen, Beschluss mit Warum in `beschluesse.md`, `lastUpdated`, `check`.
+3. `naechsterSchritt` der betroffenen Übungen und eine offene Ansage anpassen, Beschluss mit Warum in `beschluesse.md`, `lastUpdated`, `check`. Liegt `uebersicht.html` im Arbeitsordner, `python "<Kit-Ordner>/werkzeug/fitness.py" uebersicht` neu ausführen, auch nach dem Aufheben.
 
 ## 5. Aufheben und nachfragen
 

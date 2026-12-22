@@ -5,7 +5,7 @@ Aufruf als Unterprozess wie ein Nutzer, immer mit festem Stichtag; alle Testdate
 
 import unittest
 
-from test_fitness import HEUTE
+from test_fitness import HEUTE, ohne_nan, woche
 from test_schutz_im_ablauf import FREIGABE, GESPERRT, WERTE, WIEDEREINSTIEG
 from test_schutz_und_pruefung import Basis, beschwerde
 from test_uebersicht_schutz import AUSGESETZT, Seite, stand
@@ -59,6 +59,19 @@ class Befunde(Tabellen):
                 self.gesundheit(befunde=[falsch])
                 self.assertEqual(self.tabellen(), ([AUSGESETZT] * 2, [AUSGESETZT] * 2))
 
+    def test_befunde_sind_immer_eine_liste(self):
+        self.gesundheit(befunde=None)
+        self.assertEqual(self.tabellen(), ([AUSGESETZT] * 2, [AUSGESETZT] * 2))
+        self.pruefe(["gesundheit.befunde muss eine Liste sein ([] heißt: keine Befunde)."])
+
+    def test_fruehere_test_id_zaehlt_als_ihre_uebung(self):
+        self.schreibe("PLAN.md", "| Bereich | id |\n|---|---|\n| Knie | `kniebeuge` |\n\n**Frühere ids**: `gobletSquat`\n")
+        self.gesundheit(befunde=[befund()])
+        self.assertEqual(self.tabellen(), ([FAELLT_AUS, "3×9"], [FAELLT_AUS, "30 s"]))
+        self.gesundheit()
+        self.assertEqual(self.tabellen(schritt="ruht")[1], ["ruht", "30 s"])
+        self.assertEqual(self.tabellen(beschwerdeLog=[beschwerde()])[1], [AUSGESETZT, "30 s"])
+
     def test_check_nennt_felder_nie_inhalte(self):
         self.gesundheit(befunde=[befund(was=" ", vorgabe="", folge="–", auswertung={"text": "x"}, meiden=["knie"],
                                         giltBis="2027-01-01"),
@@ -96,6 +109,36 @@ class StoppUndRuhe(Tabellen):
         self.log()
         self.pruefe([f"ernaehrung.{f} muss null sein, solange Essen ohne Zahlen gilt (gesundheit.essenOhneZahlen)."
                      for f in ("erhaltungKcalSchaetzung", "zielKcal", "proteinG")])
+
+    def test_ausgesetztes_proteinziel_taucht_nirgends_auf(self):
+        ausgesetzt = "ausgesetzt, mit der Praxis klären"
+        werte = dict(WERTE, zielKcal=1950)
+        self.gesundheit(werte, defizitGesperrt=False, keinWiegen=False, proteinzielAusgesetzt=True)
+        seite = self.seite()
+        self.assertIn(ausgesetzt, seite)
+        self.assertNotIn("125 g", seite)
+        self.pruefe(["ernaehrung.proteinG muss null sein, solange gesundheit.proteinzielAusgesetzt true ist."])
+        code, aus, _ = self.aufruf("tag-summe", "--datum", HEUTE)
+        self.assertEqual((code, ohne_nan(aus)["proteinZielG"]), (0, None))
+        self.gesundheit(dict(werte, proteinG=None), defizitGesperrt=False, keinWiegen=False, proteinzielAusgesetzt=True)
+        self.log()
+        self.pruefe([])
+        self.gesundheit(werte, defizitGesperrt=False, keinWiegen=False, proteinzielAusgesetzt=False)
+        self.assertNotIn(ausgesetzt, self.seite())
+        self.pruefe([])
+
+    def test_zahlen_gelten_erst_ab_ihrem_beginn(self):
+        self.gesundheit(WERTE, defizitGesperrt=True, sperreSeit="2027-01-07", sperrgrund="schwanger",
+                        essenOhneZahlen=False, essenZahlenAb="2027-01-11")
+        self.log()
+        self.pruefe([])
+        self.schreibe("essensplan/2027-KW01.md", woche())
+        for befehl in (("plan-summe", "essensplan/2027-KW01.md"), ("tag-summe", "--datum", "2027-01-08")):
+            code, aus, fehler = self.aufruf(*befehl)
+            self.assertEqual((code, aus), (2, ""))
+            self.assertIn("gesundheit.essenZahlenAb", fehler)
+        for datum in ("2027-01-06", "2027-01-11"):
+            self.assertNotEqual(self.aufruf("tag-summe", "--datum", datum)[0], 2)
 
     def test_uebungspool_braucht_eine_uebung(self):
         leer = "PLAN.md enthält keinen Übungspool (Tabelle mit der Spalte id und mindestens einer Übung)"

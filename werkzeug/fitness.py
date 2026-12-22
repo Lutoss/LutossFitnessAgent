@@ -74,6 +74,8 @@ PLAN_SPALTEN = ("zutat", "menge", "kcal", "protein g", "quelle")
 OHNE_ZAEHLEN = "Modus ohne Wiegen und Zählen: Das Kit rechnet hier keine Pläne und Tage."
 OHNE_VORGABE = ("Essen ohne Zahlen (gesundheit.essenOhneZahlen, oder unter 18): Das Kit rechnet hier keine Pläne und "
                 "Tage, bis eine ärztliche Vorgabe mit Zahlen vorliegt.")
+VOR_DEN_ZAHLEN = ("Vor gesundheit.essenZahlenAb galt Essen ohne Zahlen: Das Kit rechnet Tage zwischen "
+                  "gesundheit.sperreSeit und diesem Datum nicht nach.")
 LEERE_BUCHSTABEN = "\u115f\u1160\u3164\uffa0"  # gelten als Buchstaben, sind aber unsichtbar
 
 # Pflichtfelder je Log-Eintrag laut Formatblock
@@ -354,6 +356,19 @@ def ohne_zahlen(profil):
     if kein_wiegen(profil):
         return True
     return unter_18(profil) if wert is None else wert is not False
+
+
+def vor_den_zahlen(profil, datum):
+    """True an Tagen ab sperreSeit, an denen die ärztliche Vorgabe mit Zahlen noch nicht galt."""
+    seit, ab = (als_datum(abschnitt(profil, "gesundheit").get(k)) for k in ("sperreSeit", "essenZahlenAb"))
+    return seit is not None and ab is not None and seit <= datum < ab
+
+
+def protein_ziel(profil):
+    """ernaehrung.proteinG oder None, solange das Proteinziel ausgesetzt ist (Nierenkrankheit)."""
+    if abschnitt(profil, "gesundheit").get("proteinzielAusgesetzt") is True:
+        return None
+    return abschnitt(profil, "ernaehrung").get("proteinG")
 
 
 def freigabe_ab(gesundheit, heute):
@@ -832,7 +847,7 @@ PROFIL_FELDER = {
     "person.groesseCm": (zahl_von(100, 250), "eine Zahl von 100 bis 250"), "person.geschlecht": TEXT,
     "person.startgewichtKg": (zahl_von(KG_MIN, KG_MAX), "eine Zahl von 30 bis 300"),
     "gesundheit.hinweise": TEXTLISTE, "gesundheit.defizitGesperrt": JA_NEIN, "gesundheit.keinWiegen": JA_NEIN,
-    "gesundheit.sperrgrund": TEXT, "gesundheit.arztFreigabe": TEXT,
+    "gesundheit.sperrgrund": TEXT, "gesundheit.arztFreigabe": TEXT, "gesundheit.proteinzielAusgesetzt": JA_NEIN,
     "ziel.hauptziel": TEXT, "ziel.warum": TEXT, "ziel.nebenziele": TEXTLISTE, "ziel.tempo": TEXT,
     "alltag.zeitProEinheitMin": (liste_aus(zahl_ueber(0)), "eine Liste aus Zahlen über 0"),
     "alltag.mindestEinheitenProWoche": (ganze_zahl(1, 14), "eine ganze Zahl von 1 bis 14"),
@@ -865,6 +880,8 @@ def start_bestaetigt(wert, daten):
 def pruefe_befunde(befunde, gesundheit, heute, ids):
     """gesundheit.befunde: ärztliche Befunde und Vorgaben, die Übungen ausschließen oder begrenzen."""
     bekannt = ids[0] | ids[1]
+    if "befunde" in gesundheit and gesundheit["befunde"] is None:  # andere Formen meldet der Vergleich mit der Vorlage
+        befunde.append("gesundheit.befunde muss eine Liste sein ([] heißt: keine Befunde).")
     for i, e in enumerate(liste(gesundheit, "befunde")):
         ort = f"gesundheit.befunde[{i}]"
         if not isinstance(e, dict):
@@ -960,6 +977,9 @@ def pruefe_profil(befunde, vorlage, profil, daten, heute, ids):
     if gesperrt is False and seit is not None:
         befunde.append("gesundheit.defizitGesperrt ist false, dann muss gesundheit.sperreSeit null sein.")
     pruefe_ohne_zahlen(befunde, profil)
+    pruefe_datum(befunde, "gesundheit.essenZahlenAb", gesundheit.get("essenZahlenAb"), heute)
+    if gesundheit.get("proteinzielAusgesetzt") is True and ernaehrung.get("proteinG") is not None:
+        befunde.append("ernaehrung.proteinG muss null sein, solange gesundheit.proteinzielAusgesetzt true ist.")
     pruefe_befunde(befunde, gesundheit, heute, ids)
     zaehler = daten.get("zaehler")
     if isinstance(zaehler, dict) and zaehler.get("planStart") is not None:
@@ -1733,6 +1753,9 @@ def befehl_plan_summe(ordner, datei, untergrenze_text, ab_text):
         print("Kein Tagesabschnitt gefunden (## Montag bis ## Sonntag). Überschriften prüfen.")
         return 1
 
+    if any(vor_den_zahlen(profil, tag["datum"]) for tag in abschnitte):
+        raise Bedienfehler(VOR_DEN_ZAHLEN)
+
     # Grenze je Tag: dieselbe Funktion wie tag-summe und uebersicht.
     tracking_pfad = ordner / "tracking.json"
     daten = lies_tracking_fuer_auswertung(ordner) if tracking_pfad.is_file() else {}
@@ -1863,6 +1886,8 @@ def befehl_tag_summe(ordner, datum_text):
         raise Bedienfehler(OHNE_ZAEHLEN)
     if ohne_zahlen(profil):
         raise Bedienfehler(OHNE_VORGABE)
+    if vor_den_zahlen(profil, datum):
+        raise Bedienfehler(VOR_DEN_ZAHLEN)
     ernaehrung = abschnitt(profil, "ernaehrung")
 
     mahlzeiten = ohne_kcal = ohne_protein = geschaetzt = abweichungen = 0
@@ -1925,7 +1950,7 @@ def befehl_tag_summe(ordner, datum_text):
         "geschaetzt": geschaetzt,
         "grenzeArt": art,
         "zielKcal": ziel,
-        "proteinZielG": als_dezimal(ernaehrung.get("proteinG")),
+        "proteinZielG": als_dezimal(protein_ziel(profil)),
         "untergrenzeKcal": untergrenze,
         "hinweis": " ".join(hinweise) if hinweise else None,
         "befunde": befunde,

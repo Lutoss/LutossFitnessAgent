@@ -7,7 +7,8 @@ Neueste Version oben.
 **Neue Rolle der KI.** Sie versteht sich als Unterstützung für dich und als Zuarbeit für deine Ärztin oder deinen Arzt.
 - Neuer Ablauf `beschwerden`: kurze Rückfragen bei Muskelkater, leichten Zerrungen und kleinen Schmerzen, Tipps mit Quelle, angepasstes Training, späteres Nachfragen, Verlauf im Log.
 - Neuer Ablauf `befunde`: Die KI erklärt Blutwerte und ärztliche Befunde mit Quelle, sagt, was sie für Training, Essen und Supplements heißen können, und passt den Plan an, bis der Befund aufgehoben ist. Ärztliche Vorgaben gehen vor, auch befristete. Neue Wiki-Seite `befunde-und-blutwerte.md`.
-- Notfallzeichen ergänzt (Druck oder Enge in der Brust, plötzliche einseitige Ausfälle); danach ruht das Training bis zur ärztlichen Klärung.
+- Notfallzeichen ergänzt (Druck oder Enge in der Brust, plötzliche einseitige Ausfälle); danach ruht das Training bis zur ärztlichen Klärung, ebenso nach einem Blutdruck über 180/110 mmHg und anderen akuten Werten.
+- Bei einer Nierenkrankheit setzt das Kit Proteinziele aus, bis die Praxis sie geklärt hat.
 - Vermutungen sind erlaubt, gekennzeichnet und begründet; Fakten und Vermutungen stehen getrennt.
 - Zusammenfassung für den Arzttermin auf Wunsch (`vorlagen/arzt-zusammenfassung.md`).
 - Neue Wiki-Seite `kleine-beschwerden.md`. Drei Aussagen zu Studien auf den anderen Seiten berichtigt.
@@ -33,7 +34,7 @@ Neueste Version oben.
 - Eine offene Beschwerde braucht in `betrifft` die ausgesetzten Übungen oder `["keine"]`.
 - Übungen, die nicht mehr im Plan stehen, gehören in `PLAN.md` in die Zeile `**Frühere ids**`.
 - Bei gesperrtem Defizit darf `zielKcal` nicht unter der Erhaltung liegen; die KI setzt das Feld auf `null`.
-- In `profile.json` fehlt `gesundheit.befunde` (leere Liste, `[]`) und `gesundheit.essenOhneZahlen`; dort trägt die KI `false` ein, unter 18, in Schwangerschaft oder Stillzeit `true`.
+- In `profile.json` fehlt `gesundheit.befunde` (leere Liste, `[]`) und `gesundheit.essenOhneZahlen`; dort trägt die KI `false` ein, unter 18, in Schwangerschaft oder Stillzeit `true`. Neu sind auch `gesundheit.essenZahlenAb` (`null`) und `gesundheit.proteinzielAusgesetzt` (`false`, bei einer Nierenkrankheit `true`).
 - In `PLAN.md` ist der Abschnitt „Was wegen Befunden gilt“ neu; die KI ergänzt ihn beim nächsten Umbau.
 - Eigene Warmup-ids beginnen mit `warmup`, und `zaehler.einstiegstest` braucht einen Test mit mindestens zwei Übungen am selben Tag.
 

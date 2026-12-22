@@ -54,7 +54,12 @@ keine fällt aus, `["alle"]`: Trainingsstopp, etwa nach einem Notfallzeichen. `l
 `gesundheit.befunde` hält ärztliche Befunde und Vorgaben: `datum`, `was`, `vorgabe`, `auswertung`,
 `folge`, `meiden`, `begrenzt` (Listen bekannter ids), `giltAb`, `giltBis`. Ein Eintrag gilt von
 `giltAb` bis einschließlich `giltBis` (`null`: offen); ein ungültiges Datum beendet ihn nicht. Ist
-nicht lesbar, welche Übungen ein geltender Eintrag trifft, setzt die Übersicht alle aus.
+nicht lesbar, welche Übungen ein geltender Eintrag trifft, setzt die Übersicht alle aus. Das Feld
+ist immer eine Liste, `[]` heißt: keine Befunde. Eine Test-ID zählt immer auch als ihre Übung.
+
+Bei `gesundheit.proteinzielAusgesetzt: true` (Nierenkrankheit, ungeklärt niedrige eGFR) verlangt
+`check` `ernaehrung.proteinG: null`, `tag-summe` gibt `proteinZielG: null` aus, und die Übersicht
+zeigt statt der Zahl „ausgesetzt, mit der Praxis klären“.
 
 ## Grenze je Tag
 
@@ -81,7 +86,8 @@ Steht `gesundheit.essenOhneZahlen` auf `true` (Minderjährige, Schwangere, Still
 zeigt „Essen ohne Zahlen“ ohne Link auf einen Plan, und `lage` nennt keine Tempo-Obergrenze. Bei
 `person.alter` unter 18 gilt das auch ohne Eintrag, außer das Feld ist genau `false`. `check`
 verlangt dazu `defizitGesperrt: true` und `null` bei `erhaltungKcalSchaetzung`, `zielKcal`,
-`proteinG` und `tempoKgProWoche`.
+`proteinG` und `tempoKgProWoche`. `gesundheit.essenZahlenAb` ist der erste Tag mit ärztlicher
+Zahlenvorgabe; für Tage ab `sperreSeit` davor enden `plan-summe` und `tag-summe` mit Exit 2.
 
 ## Befehle (Beispiele für den geklonten Ordner)
 

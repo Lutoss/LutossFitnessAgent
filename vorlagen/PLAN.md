@@ -188,7 +188,7 @@ Jede Rückmeldung zu einer Übung landet im Log: `gern`, `neutral`, `ungern`, da
 (Nicht im Modus ohne Wiegen) Der Essensplan startet, wenn der Mensch es sagt, unabhängig von allen anderen Meilensteinen.
 
 - (Nicht im Modus ohne Wiegen) **Phase A:** essen wie gewohnt, morgens wiegen und die Zahl schicken. Der Sieben-Tage-Schnitt dieser Zeit ist die Grundlage für die Mengen.
-- (Nicht im Modus ohne Wiegen) **Phase B:** Ein Essensplan mit Zahlen läuft, als Defizit oder bei gesperrtem Defizit als Erhaltung: Wochenplan mit Einkaufsliste in `essensplan/`. Protein und Mengen, im Defizit auch das Tempo, legt die KI beim Start mit dem Menschen fest; bei Erhaltung gibt es kein Tempo (Wiki des Kits, Seite `fettabbau-und-protein.md`). Ziel im Defizit: Fett runter, Muskeln halten, Kraft möglichst weiter steigern.
+- (Nicht im Modus ohne Wiegen) **Phase B:** Ein Essensplan mit Zahlen läuft, als Defizit oder bei gesperrtem Defizit als Erhaltung: Wochenplan mit Einkaufsliste in `essensplan/`. Protein (bei Nierenkrankheit klärt es zuerst die Praxis) und Mengen, im Defizit auch das Tempo, legt die KI beim Start mit dem Menschen fest; bei Erhaltung gibt es kein Tempo (Wiki des Kits, Seite `fettabbau-und-protein.md`). Ziel im Defizit: Fett runter, Muskeln halten, Kraft möglichst weiter steigern.
 - (Nur im Modus ohne Wiegen) **Essen ohne Zahlen:** Ideen für Mahlzeiten auf Zuruf. Es gibt kein Wiegen, keine Kalorien- oder Proteinzahlen und keinen Plan mit Mengen.
 - **Kriterien:** {{ERNAEHRUNGS_KRITERIEN}}
 - (Nicht im Modus ohne Wiegen) **Bausteine:** `mahlzeiten.md` im Arbeitsordner, angelegt beim ersten Essensplan als Kopie der Vorlage `mahlzeiten.md` aus dem Kit-Ordner.

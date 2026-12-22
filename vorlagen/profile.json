@@ -19,6 +19,8 @@
     "arztFreigabeDefizit": null,
     "keinWiegen": null,
     "essenOhneZahlen": null,
+    "essenZahlenAb": null,
+    "proteinzielAusgesetzt": null,
     "trainingsRahmen": null
   },
   "ziel": {
