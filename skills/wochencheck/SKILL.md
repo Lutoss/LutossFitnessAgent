@@ -43,7 +43,7 @@ Beispiel:
 > Woche KW 51 (14.12. bis 20.12.): 2 von 2 Einheiten (A Standard, B Kurz), dazu ein Mini.
 > Gewicht: Schnitt 87,9 kg, Woche davor 88,3 kg (−0,4 kg), im vereinbarten Tempo.
 > Steigerungen: Liegestütz 3×10 → 3×11, Goblet Squat eine Stufe hoch (3 s Ablassen).
-> Offen: Handgelenk seit 17.12.; Liegestütz fällt aus, bis du Entwarnung gibst oder eine Ersatzbewegung schmerzfrei ausprobiert hast.
+> Offen: Schulter seit 17.12.; Liegestütz fällt aus, bis du Entwarnung gibst oder eine Ersatzbewegung schmerzfrei ausprobiert hast.
 > Essensplan: 2 Abweichungen, beide am Freitag.
 > Taille zuletzt am 18.11. gemessen, diese Woche fällig.
 > Nächster Fokus: Freitag einfacher planen, z. B. Bowl statt Kochen.
