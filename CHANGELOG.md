@@ -18,7 +18,8 @@ Neueste Version oben.
 **Schärfere Prüfung**
 - `check` prüft jetzt auch `profile.json`, Gewichtssprünge, unbekannte Übungs-ids, doppelte Einheiten, Daten in der Zukunft, Bestwerte und Meilensteine. Ein ungewöhnlicher, aber echter Wert bleibt eintragbar: Die KI fragt nach und setzt `"bestaetigt": true`.
 - `plan-summe` meldet Pläne deutlich über dem Ziel und eine fehlende Einkaufsliste.
-- Die Übersicht zeigt im Modus ohne Wiegen nur noch geprüfte Angaben und bei einer offenen Beschwerde keinen nächsten Schritt für betroffene Übungen.
+- Die Übersicht zeigt im Modus ohne Wiegen nur noch geprüfte Angaben und bei einer offenen Beschwerde keinen nächsten Schritt für betroffene Übungen; nach der Entwarnung schlägt sie erst einen leichteren Wiedereinstieg vor.
+- Unter 18, in Schwangerschaft und Stillzeit bleibt das Essen ohne Zahlen, bis eine ärztliche Vorgabe vorliegt; das steht jetzt im Profil (`essenOhneZahlen`) und gilt für alle Befehle.
 
 **Einstieg**
 - Beispielordner einer erfundenen Person mit Bild der Übersicht, Beispieldialog in der README, Angaben zu Aufwand und Zuschnitt.
@@ -30,6 +31,8 @@ Neueste Version oben.
 - Eine offene Beschwerde braucht in `betrifft` die ausgesetzten Übungen oder `["keine"]`.
 - Übungen, die nicht mehr im Plan stehen, gehören in `PLAN.md` in die Zeile `**Frühere ids**`.
 - Bei gesperrtem Defizit darf `zielKcal` nicht unter der Erhaltung liegen; die KI setzt das Feld auf `null`.
+- In `profile.json` fehlt `gesundheit.essenOhneZahlen`; die KI trägt `false` ein, unter 18, in Schwangerschaft oder Stillzeit `true`.
+- Eigene Warmup-ids beginnen mit `warmup`, und `zaehler.einstiegstest` braucht einen Test mit mindestens zwei Übungen am selben Tag.
 
 ## 0.2.2 (2026-12-21)
 

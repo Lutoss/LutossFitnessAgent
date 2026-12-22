@@ -56,6 +56,9 @@ TEST_NAMEN = {
     "klimmzug": "Klimmzug", "negativ": "Negativ-Klimmzug", "liegestuetz": "Liegestütz",
     "gobletSquat": "Goblet Squat", "kneeRaise": "Hanging Knee Raise", "plank": "Plank", "deadHang": "Dead Hang",
 }
+# Test-ID zu Übungs-ID wie in der Planvorlage; gleichnamige stehen nicht da
+TEST_ZU_UEBUNG = {"negativ": "klimmzug", "gobletSquat": "kniebeuge", "kneeRaise": "rumpfHaengend",
+                  "plank": "rumpfHalten", "deadHang": "haengen"}
 PLAN_MARKIERUNGEN = ("(Nicht im Modus", "(Nur im Modus", "(Nicht ohne Stange)", "(Ohne Stange)")
 TAGE = ["montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag"]
 ALTER_MARKER = "freiere mahlzeit: ohne nachrechnen"
@@ -67,6 +70,9 @@ UNTERGRENZE_MIN = Decimal(1200)
 TOLERANZ = Decimal("0.5")
 PLAN_SPALTEN = ("zutat", "menge", "kcal", "protein g", "quelle")
 OHNE_ZAEHLEN = "Modus ohne Wiegen und Zählen: Das Kit rechnet hier keine Pläne und Tage."
+OHNE_VORGABE = ("Essen ohne Zahlen (gesundheit.essenOhneZahlen, oder unter 18): Das Kit rechnet hier keine Pläne und "
+                "Tage, bis eine ärztliche Vorgabe mit Zahlen vorliegt.")
+LEERE_BUCHSTABEN = "\u115f\u1160\u3164\uffa0"  # gelten als Buchstaben, sind aber unsichtbar
 
 # Pflichtfelder je Log-Eintrag laut Formatblock
 PFLICHT = {
@@ -122,8 +128,8 @@ def json_text(daten):
 
 
 def sichtbar(text):
-    """Text mit mindestens einem Zeichen, das weder Leerraum noch unsichtbar (Kategorie Cf) ist."""
-    return isinstance(text, str) and any(not (z.isspace() or unicodedata.category(z) == "Cf") for z in text)
+    """Text mit mindestens einem Buchstaben oder einer Ziffer."""
+    return isinstance(text, str) and any(z.isalnum() and z not in LEERE_BUCHSTABEN for z in text)
 
 
 def lies_json(pfad, name):
@@ -271,6 +277,7 @@ def bekannte_ids(ordner):
         for i, ziel in spalten:
             if i < len(teile):
                 ziel.update(codewoerter(teile[i]))
+    uebungen.discard(KEINE_UEBUNG)  # reserviert für betrifft
     return uebungen, warmup, tests
 
 
@@ -290,8 +297,10 @@ def lies_plan(ordner):
 
 
 def plan_reste(text):
-    """Was in PLAN.md noch aus der Vorlage übrig ist."""
+    """Was an PLAN.md noch nicht fertig ist: kein Übungspool, Platzhalter, Markierungen der Vorlage."""
     reste = []
+    if not re.search(r"^\s*\|(?:.*\|)?[\s*`]*id[\s*`]*\|", text, re.MULTILINE):
+        reste.append("PLAN.md enthält keinen Übungspool (Tabelle mit der Spalte id)")
     if "{{" in text:
         reste.append("PLAN.md enthält noch Platzhalter ({{…}})")
     if any(marke in text for marke in PLAN_MARKIERUNGEN):
@@ -322,6 +331,20 @@ def lies_tracking_fuer_auswertung(ordner):
 def kein_wiegen(profil):
     """alles außer genau false zählt als true; ohne Profil gilt der geschützte Modus."""
     return abschnitt(profil, "gesundheit").get("keinWiegen") is not False
+
+
+def unter_18(profil):
+    alter = abschnitt(profil, "person").get("alter")
+    return endlich(alter) and 0 < alter < 18
+
+
+def ohne_zahlen(profil):
+    """Essen ohne Zahlen: Modus ohne Wiegen, essenOhneZahlen gesetzt (jeder Wert außer false und null) oder
+    unter 18 ohne ausdrückliches false."""
+    wert = abschnitt(profil, "gesundheit").get("essenOhneZahlen")
+    if kein_wiegen(profil):
+        return True
+    return unter_18(profil) if wert is None else wert is not False
 
 
 def freigabe_ab(gesundheit, heute):
@@ -477,7 +500,7 @@ def betroffene(eintrag, bekannt):
     ids = eintrag.get("betrifft") if isinstance(eintrag, dict) else None
     if ids == [KEINE_UEBUNG]:
         return set()
-    if not isinstance(ids, list) or not ids or any(not isinstance(x, str) or x not in bekannt for x in ids):
+    if not isinstance(ids, list) or not ids or KEINE_UEBUNG in ids or any(not isinstance(x, str) or x not in bekannt for x in ids):
         return None
     return set(ids)
 
@@ -584,6 +607,12 @@ def pruefe_beschwerde(befunde, ort, eintrag, heute, ids):
         befunde.append(f"{ort}: vorbeiAm liegt vor datum.")
     if "art" in eintrag and eintrag["art"] not in BESCHWERDE_ARTEN:
         befunde.append(f"{ort}: art hat keinen erlaubten Wert. Erlaubt: {erlaubt_text(BESCHWERDE_ARTEN)}.")
+    leichter = eintrag.get("leichter")
+    if leichter is not None:
+        if not isinstance(leichter, list) or any(not isinstance(x, str) or x not in ids[0] | ids[1] for x in leichter):
+            befunde.append(f"{ort}: leichter muss eine Liste bekannter ids sein (Schreibweise wie in PLAN.md).")
+        elif isinstance(eintrag.get("betrifft"), list) and any(x in eintrag["betrifft"] for x in leichter):
+            befunde.append(f"{ort}: leichter und betrifft nennen dieselbe id. Eine Übung fällt aus oder läuft leichter.")
     pruefe_staerke(befunde, ort, eintrag.get("staerke"))
     if eintrag.get("ausloeser") is not None and not isinstance(eintrag["ausloeser"], str):
         befunde.append(f"{ort}: ausloeser muss Text oder null sein.")
@@ -805,6 +834,35 @@ PROFIL_FELDER = {
 }
 
 
+def start_bestaetigt(wert, daten):
+    """True, wenn genau dieses Gewicht in gewichtLog mit bestaetigt: true steht."""
+    kg = als_dezimal(wert)
+    return kg is not None and kg > 0 and any(
+        isinstance(e, dict) and e.get("bestaetigt") is True and als_dezimal(e.get("kg")) == kg
+        for e in liste(daten, "gewichtLog"))
+
+
+def pruefe_ohne_zahlen(befunde, profil):
+    """Minderjährige, Schwangere, Stillende: keine Zahlen zum Essen ohne ärztliche Vorgabe."""
+    gesundheit, ernaehrung = abschnitt(profil, "gesundheit"), abschnitt(profil, "ernaehrung")
+    wert = gesundheit.get("essenOhneZahlen")
+    if wert not in (True, False, None) or isinstance(wert, (int, float, Decimal)) and not isinstance(wert, bool):
+        befunde.append("gesundheit.essenOhneZahlen muss true, false oder null sein.")
+    if unter_18(profil) and gesundheit.get("defizitGesperrt") is not True:
+        befunde.append("person.alter liegt unter 18, dann muss gesundheit.defizitGesperrt true sein.")
+    if kein_wiegen(profil) or not ohne_zahlen(profil):
+        return
+    if wert is None:
+        befunde.append("person.alter liegt unter 18, dann muss gesundheit.essenOhneZahlen true sein (false erst mit "
+                       "einer ärztlichen Vorgabe mit Zahlen).")
+    if gesundheit.get("defizitGesperrt") is not True and not unter_18(profil):
+        befunde.append("gesundheit.essenOhneZahlen ist true, dann muss auch gesundheit.defizitGesperrt true sein.")
+    for feld in ("erhaltungKcalSchaetzung", "zielKcal", "proteinG", "tempoKgProWoche"):
+        if ernaehrung.get(feld) is not None:
+            befunde.append(f"ernaehrung.{feld} muss null sein, solange Essen ohne Zahlen gilt "
+                           "(gesundheit.essenOhneZahlen).")
+
+
 def pruefe_profil(befunde, vorlage, profil, daten, heute):
     """profile.json gegen Vorlage, Tabelle und Zusammenhänge. Befunde nennen Schlüssel, nie Werte."""
     befunde.extend(vorlage_vergleich(vorlage, profil, "profile.json", null_erlaubt=True))
@@ -813,6 +871,8 @@ def pruefe_profil(befunde, vorlage, profil, daten, heute):
         wert = abschnitt(profil, teil).get(feld)
         if wert is None or (isinstance(vorlage[teil][feld], list) and not isinstance(wert, list)):
             continue  # offen, oder schon als „keine Liste“ gemeldet
+        if pfad == "person.startgewichtKg" and start_bestaetigt(wert, daten):
+            continue
         if not erlaubt(wert):
             befunde.append(f"{pfad} in profile.json muss {beschreibung} sein (null, wenn offen).")
     person, gesundheit, ernaehrung = (abschnitt(profil, n) for n in ("person", "gesundheit", "ernaehrung"))
@@ -824,9 +884,9 @@ def pruefe_profil(befunde, vorlage, profil, daten, heute):
         start = als_dezimal(person.get("startgewichtKg"))
         if not endlich(tempo) or tempo <= 0:
             befunde.append("ernaehrung.tempoKgProWoche in profile.json muss eine Zahl über 0 sein (null, wenn offen).")
-        elif start is None or not KG_MIN <= start <= KG_MAX:
+        elif start is None or not (KG_MIN <= start <= KG_MAX or start_bestaetigt(start, daten)):
             befunde.append("ernaehrung.tempoKgProWoche lässt sich ohne gültiges person.startgewichtKg nicht prüfen. "
-                           "Startgewicht eintragen oder das Tempo auf null setzen.")
+                           "Startgewicht oder den aktuellen Sieben-Tage-Schnitt eintragen oder das Tempo auf null setzen.")
         elif als_dezimal(tempo) * 100 > start:
             befunde.append("ernaehrung.tempoKgProWoche liegt über 1 % des Startgewichts. Langsameres Tempo "
                            "vereinbaren.")
@@ -842,12 +902,13 @@ def pruefe_profil(befunde, vorlage, profil, daten, heute):
         befunde.append("gesundheit.defizitGesperrt ist true, dann braucht gesundheit.sperreSeit ein Datum.")
     if gesperrt is False and seit is not None:
         befunde.append("gesundheit.defizitGesperrt ist false, dann muss gesundheit.sperreSeit null sein.")
+    pruefe_ohne_zahlen(befunde, profil)
     zaehler = daten.get("zaehler")
     if isinstance(zaehler, dict) and zaehler.get("planStart") is not None:
         for feld in ("keinWiegen", "defizitGesperrt"):
             if gesundheit.get(feld) is None:
                 befunde.append(f"gesundheit.{feld} ist noch offen, obwohl der Plan läuft. Mit dem Menschen klären.")
-    if not kein_wiegen(profil) and UEBER_1200[0](ernaehrung.get("zielKcal")):
+    if not ohne_zahlen(profil) and UEBER_1200[0](ernaehrung.get("zielKcal")):
         grenzen = Grenzen(profil, daten, heute)
         befund = ziel_befund(profil, grenzen, gesperrt=grenzen.grund(heute) == "sperre")
         if befund:
@@ -857,6 +918,11 @@ def pruefe_profil(befunde, vorlage, profil, daten, heute):
 def pruefe_plan_zustand(befunde, ordner, daten):
     """Reste der Vorlage in einem laufenden Plan und Essenspläne vor dem Beginn von Phase B."""
     zaehler, phase = daten.get("zaehler"), daten.get("phase")
+    for zeile in (lies_plan(ordner)[0] or "").splitlines():
+        if zeile.strip().startswith("**Warmup-ids**") and any(
+                not x.lower().startswith("warmup") for x in codewoerter(zeile)):
+            befunde.append("PLAN.md: Jede id in der Zeile „**Warmup-ids**“ beginnt mit warmup, sonst zählt sie als "
+                           "Übung des Hauptteils.")
     if isinstance(zaehler, dict) and zaehler.get("planStart") is not None:
         text, fehler = lies_plan(ordner)
         if text is not None:
@@ -941,6 +1007,11 @@ def pruefe_zaehler(befunde, zaehler, training, heute):
         return
     for feld in ("planStart", "einstiegstest"):
         pruefe_datum(befunde, f"zaehler.{feld}", zaehler.get(feld), heute)
+    test = als_datum(zaehler.get("einstiegstest"))
+    if test is not None and test <= heute and not any(
+            zaehlt(e) and e["laenge"] == "Test" and als_datum(e.get("datum")) == test for e in training):
+        befunde.append("zaehler.einstiegstest nennt einen Tag ohne gezählten Test in trainingLog (laenge Test, "
+                       "mindestens zwei Übungen). Sonst null.")
     start = als_datum(zaehler.get("planStart"))
     for index, eintrag in enumerate(training):
         if start is not None and zaehlt(eintrag):
@@ -1132,7 +1203,8 @@ def lage_berechnen(ordner, daten, profil, heute):
         einheiten_pro_woche.append({"kw": kw_name(wo_montag),
                                     "gezaehlt": len(gezaehlte_eintraege(training, ab=wo_montag, bis=wo_ende))})
 
-    tempo = round(schnitt_jetzt * 0.01, 2) if schnitt_jetzt is not None else None
+    ohne_essenszahlen = ohne_zahlen(profil)
+    tempo = round(schnitt_jetzt * 0.01, 2) if schnitt_jetzt is not None and not ohne_essenszahlen else None
     nachfragen = []
     for beschwerde in offene_beschwerden(daten, heute):
         wann = als_datum(beschwerde.get("nachfragenAm")) if isinstance(beschwerde, dict) else None
@@ -1144,6 +1216,7 @@ def lage_berechnen(ordner, daten, profil, heute):
     return {
         "heute": heute.isoformat(),
         "keinWiegen": ohne_wiegen,
+        "essenOhneZahlen": ohne_essenszahlen,
         "letzteGezaehlteEinheit": letzte.isoformat() if letzte else None,
         "tageSeitLetzterEinheit": (heute - letzte).days if letzte else None,
         "einheitenDieseWoche": len(gezaehlte_eintraege(training, ab=montag, bis=heute)),
@@ -1569,6 +1642,8 @@ def befehl_plan_summe(ordner, datei, untergrenze_text, ab_text):
     profil = lies_profil(ordner)
     if kein_wiegen(profil):
         raise Bedienfehler(OHNE_ZAEHLEN)
+    if ohne_zahlen(profil):
+        raise Bedienfehler(OHNE_VORGABE)
     woche = plan_woche(pfad)
     if woche is None:
         raise Bedienfehler(PLAN_NAME)
@@ -1727,6 +1802,8 @@ def befehl_tag_summe(ordner, datum_text):
     profil = lies_profil(ordner)
     if kein_wiegen(profil):
         raise Bedienfehler(OHNE_ZAEHLEN)
+    if ohne_zahlen(profil):
+        raise Bedienfehler(OHNE_VORGABE)
     ernaehrung = abschnitt(profil, "ernaehrung")
 
     mahlzeiten = ohne_kcal = ohne_protein = geschaetzt = abweichungen = 0

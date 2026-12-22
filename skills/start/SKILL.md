@@ -23,7 +23,8 @@ Am Ende stehen `profile.json`, `tracking.json`, `beschluesse.md` und `PLAN.md` i
 1. `defizitGesperrt` oder `keinWiegen` ist `null`: Block 1, Frage 3, dann Schritt 4. Bis dahin gilt der geschützte Modus.
 2. Ganze Blöcke sind leer: diese Blöcke fragen. Einzelne Lücken nennst du gesammelt; der Mensch darf sie offen lassen.
 3. `PLAN.md` fehlt oder enthält Platzhalter oder Markierungen: Schritte 5 bis 7 für das, was fehlt.
-4. `zaehler.planStart` ist `null`: Schritt 8, Plan zeigen und bestätigen lassen. Ist `planStart` schon gesetzt, wurde ein Umbau abgebrochen: weiter mit Schritt 10.
+4. Fehlt nur `beschluesse.md`: aus der Vorlage anlegen und die geltenden Entscheidungen aus `PLAN.md` und `profile.json` (Ziel, Mindestziel, Untergrenze und Tempo oder die Sperre) mit heutigem Datum als „wiederhergestellt“ eintragen, nachdem der Mensch sie bestätigt hat. Fehlt `PLAN.md` oder ist sie leer, obwohl `planStart` gesetzt ist: wie Schritt 10, ohne Punkt 1.
+5. `zaehler.planStart` ist `null`: Schritt 8, Plan zeigen und bestätigen lassen. Ist `planStart` gesetzt und `PLAN.md` nur halb ausgefüllt, wurde ein Umbau abgebrochen: weiter mit Schritt 10.
 
 ## 1. Sagen, was passiert
 
@@ -70,8 +71,8 @@ Stell jeden Block als eine Nachricht mit nummerierten Fragen; warte die Antwort 
 
 - Jeder Punkt von Block 1, Frage 3 ausdrücklich mit nein beantwortet: `gesundheit.defizitGesperrt: false`, `sperreSeit: null`, `keinWiegen: false`.
 - Mindestens ein ja (auch bei (f): ohne Wiegen gibt es keinen Trend, an dem ein Defizit sich prüfen ließe): `defizitGesperrt: true`, `sperreSeit` = heute, `sperrgrund` in den Worten des Menschen, `arztFreigabeDefizit: null`. Sag ihm: Das Kit plant dann nur Erhaltung, ein Defizit erst nach ärztlicher Freigabe dafür.
-- Bei ja zu (c) oder (f), und ebenso, wenn irgendein Punkt offen oder unklar bleibt: Sperre wie eben (offen: `sperrgrund` „Gesundheitsfrage nicht beantwortet“) und `gesundheit.keinWiegen: true`, bis der Mensch jeden offenen Punkt ausdrücklich mit nein beantwortet. Dann gilt der Modus ohne Wiegen und Zählen aus `<Kit-Ordner>/AGENTS.md`: kein Wiege-Auftrag, keine Maße, keine Kalorien- oder Proteinzahlen; Warnzeichen freundlich benennen.
-- Bei ja zu (a) oder (b): Eine Erhaltung aus der Formel gibt es nicht; Essen bleibt bei Ideen ohne Zahlen, bis eine ärztliche Vorgabe mit Zahlen vorliegt (`<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt 2).
+- Bei ja zu (c) oder (f), und ebenso, wenn irgendein Punkt offen oder unklar bleibt: Sperre wie eben (offen: `sperrgrund` „Gesundheitsfrage nicht beantwortet“) und `gesundheit.keinWiegen: true`, bis der Mensch jeden offenen Punkt ausdrücklich mit nein beantwortet (ein Ja zu einem anderen Punkt schützt weiter; bei (c) endet der Modus nur mit Zustimmung der Behandelnden, siehe `<Kit-Ordner>/skills/loggen/SKILL.md`). Solange gilt der Modus ohne Wiegen und Zählen aus `<Kit-Ordner>/AGENTS.md`: kein Wiege-Auftrag, keine Maße, keine Kalorien- oder Proteinzahlen; Warnzeichen freundlich benennen.
+- `essenOhneZahlen`: bei nein zu (a) und (b) `false`. Bei ja zu (a) oder (b) `true`: Eine Erhaltung aus der Formel gibt es nicht; Essen bleibt bei Ideen ohne Zahlen, bis eine ärztliche Vorgabe mit Zahlen vorliegt (`<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt 2).
 - Gesperrt oder `keinWiegen`: Frag, in welchem Rahmen er trainieren darf und will (ärztliche Vorgaben, Bewegungen, die wegfallen, Belastung). Trag die Antwort in seinen Worten in `gesundheit.trainingsRahmen` ein. Bleibt sie offen, bleibt das Feld `null`, und der Ablauf `training` sagt nichts an, bis sie geklärt ist.
 
 ## 5. Dateien anlegen
@@ -79,7 +80,7 @@ Stell jeden Block als eine Nachricht mit nummerierten Fragen; warte die Antwort 
 Kopiere diese vier Vorlagen aus `<Kit-Ordner>/vorlagen/` in den Arbeitsordner, die ersten beiden schon nach Block 1, nur wo keine Datei gleichen Namens liegt (Schritt 0); die Vorlagen selbst bleiben unverändert.
 
 1. `profile.json`: Antworten eintragen; `person.startdatum` = heute; `lastUpdated` setzen.
-2. `tracking.json`: `phase.A.start` = heute; `zaehler.planStart` bleibt `null`, bis der Plan bestätigt ist. Ein Gewicht von heute kommt nach `gewichtLog`, außer bei `keinWiegen`.
+2. `tracking.json`: `phase.A.start` = heute; `zaehler.planStart` bleibt `null`, bis der Plan bestätigt ist. Ein genanntes Gewicht kommt vorerst nur nach `person.startgewichtKg` in `profile.json`, außer bei `keinWiegen`; geloggt wird es nach der Bestätigung (Schritt 8).
 3. `beschluesse.md`: Beispielblock entfernen.
 4. `PLAN.md`: alle `{{PLATZHALTER}}` füllen. `{{SCHWERPUNKT}}` folgt dem Hauptziel, Vorgabe Rumpf; bei einem anderen Schwerpunkt baust du Schwerpunkt 1 bis 3 als drei Leitern dieses Bereichs, zwei in Bewegung, eine haltend.
 
@@ -99,7 +100,7 @@ Nicht gesperrt: Lies vorher `<Kit-Ordner>/wiki/fettabbau-und-protein.md` (Abnahm
 - `{{REGEL_TEMPO}}` → „**Tempo höchstens <Zahl> kg pro Woche** und nie über der Obergrenze, die `lage` als `tempoObergrenzeKgProWoche` nennt. Geht es schneller, werden die Mengen größer.“
 - `{{DEFIZIT_STATUS}}` → „vereinbart“.
 
-Gesperrt (ohne `keinWiegen`): `untergrenzeKcal` und `ziel.tempo` bleiben `null`. `{{REGEL_UNTERGRENZE}}` → „**Nie unter der geschätzten Erhaltung.**“, `{{REGEL_TEMPO}}` → „**Kein Abnahmetempo:** Geplant wird Erhaltung, bis eine ärztliche Freigabe für ein Defizit eingetragen ist.“, `{{DEFIZIT_STATUS}}` → „gesperrt bis zur ärztlichen Freigabe“. Bei ja zu (a) oder (b) stattdessen `{{REGEL_UNTERGRENZE}}` → „**Mengen und Kalorien erst nach ärztlicher Vorgabe mit Zahlen.**“; `{{REGEL_TEMPO}}` wie eben.
+Gesperrt (ohne `keinWiegen`): `ziel.tempo` ist `null`. `untergrenzeKcal` bleibt bei der ersten Einrichtung `null`; war schon eine vereinbart (Umbau nach Schritt 10), bleibt sie stehen, weil `plan-summe` die Tage vor der Sperre daran prüft. `{{REGEL_UNTERGRENZE}}` → „**Nie unter der geschätzten Erhaltung.**“, `{{REGEL_TEMPO}}` → „**Kein Abnahmetempo:** Geplant wird Erhaltung, bis eine ärztliche Freigabe für ein Defizit eingetragen ist.“, `{{DEFIZIT_STATUS}}` → „gesperrt bis zur ärztlichen Freigabe“. Bei ja zu (a) oder (b) stattdessen `{{REGEL_UNTERGRENZE}}` → „**Mengen und Kalorien erst nach ärztlicher Vorgabe mit Zahlen.**“; `{{REGEL_TEMPO}}` wie eben.
 
 `keinWiegen`: Die Zeilen mit diesen Platzhaltern sind in Schritt 6 schon gestrichen; `{{DEFIZIT_STATUS}}` → „gesperrt; das Kit plant ohne Zahlen“.
 
@@ -110,7 +111,7 @@ Lies `PLAN.md` einmal ganz: Kein `{{`, keine Markierung aus Schritt 6 und kein h
 Nach dem „passt“:
 - `beschluesse.md`: je ein Beschluss für Ziel, Mindestziel, Untergrenze und Tempo (oder die Sperre), mit dem Warum des Menschen.
 - `profile.json`: in `geschichte.planVersionen` den Eintrag `"1.0 (JJJJ-MM-TT): erste Fassung aus der ersten Sitzung"`.
-- `tracking.json`: `meilensteine` mit den ids aus dem Abschnitt „Meilensteine“ von `PLAN.md`, je `{ "id", "ziel", "erreichtAm": null }`; `zaehler.planStart` = heute, `lastUpdated` setzen. `planStart` ist der Tag dieser ersten Bestätigung und ändert sich nie wieder.
+- `tracking.json`: `meilensteine` mit den ids aus dem Abschnitt „Meilensteine“ von `PLAN.md`, je `{ "id", "ziel", "erreichtAm": null }`; `zaehler.planStart` = heute, `lastUpdated` setzen. `planStart` ist der Tag dieser ersten Bestätigung und ändert sich nie wieder. Steht `person.startgewichtKg`, kommt es jetzt als erster Eintrag nach `gewichtLog`, mit dem Tag, an dem es genannt wurde (`person.startdatum`), außer bei `keinWiegen`.
 - `python "<Kit-Ordner>/werkzeug/fitness.py" check`; Befunde beheben, bevor du antwortest. `lage` zeigt jetzt `einrichtungOffen: []`.
 
 ## 9. Nächster Schritt
@@ -128,10 +129,10 @@ Abweichungen:
 
 Gilt nach einem neuen Gesundheitsumstand, nach der Rückkehr aus dem Schutz und bei anderen Geräten, anderem Schwerpunkt oder anderem Ziel. Der Plan ändert sich, die Geschichte nicht.
 1. Die bisherige Datei als `privat/PLAN-bis-<JJJJ-MM-TT>.md` sichern (gibt es den Namen schon, `-2` anhängen). Danach, und nur hier, darfst du `PLAN.md` ersetzen.
-2. `PLAN.md` neu aus der Vorlage ableiten, Schritte 5 (Punkt 4), 6 und 7, mit den Angaben, die jetzt gelten. Eigene Übungen und Änderungen aus `beschluesse.md` übernimmst du, soweit sie zum Schutz passen. Eigene ids, die im Log stehen und im neuen Pool fehlen, kommen mit Backticks in die Zeile `**Frühere ids**`, sonst meldet `check` alte Einträge.
+2. `PLAN.md` neu aus der Vorlage ableiten, Schritte 5 (Punkt 4), 6 und 7, mit den Angaben, die jetzt gelten. Eigene Übungen und Änderungen aus `beschluesse.md` übernimmst du, soweit sie zum Schutz passen. Eigene ids, die im Log stehen und im neuen Pool fehlen, kommen mit Backticks in die Zeile `**Frühere ids**`, sonst meldet `check` alte Einträge. Eigene Warmup-ids beginnen immer mit `warmup`, sonst zählen sie als Übung.
 3. Version hochzählen (1.0 → 1.1) in `PLAN.md` und als neuer Eintrag in `geschichte.planVersionen`, mit Datum und Anlass.
 4. **Unverändert bleiben** `zaehler` (auch `planStart`, `einstiegstest` und die Zahl der Einheiten), `naechsteBasis`, `phase`, alle Logs, die Stände in `uebungen` und erreichte Meilensteine. Neue Meilensteine des Plans kommen dazu, alte bleiben stehen. Warum: Ein neuer `planStart` macht den Zähler ungültig und löscht den Fortschritt aus der Rechnung.
-5. Übungen, die bleiben, laufen auf ihrer Stufe weiter. Neue beginnen auf der untersten Stufe oder mit der passenden Teststation.
+5. Übungen, die bleiben, laufen auf ihrer Stufe weiter. Neue beginnen auf der untersten Stufe oder mit der passenden Teststation. Übungen, die nicht in den Trainingsrahmen passen, bekommen `naechsterSchritt: "ruht"`.
 6. Zusammenfassung zeigen und bestätigen lassen wie in Schritt 8, dann Beschluss, `lastUpdated`, `check`. Ein neuer Schutz gilt sofort, auch wenn die Bestätigung noch aussteht.
 
 Herkunft: eigener Skill

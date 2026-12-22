@@ -18,7 +18,8 @@ exakt (keine Rundung über Gleitkomma).
 
 Test, Kurz, Standard und Lang zählen mit mindestens zwei *verschiedenen* Übungen, deren `id`
 ein nichtleerer Text ist und nicht mit `warmup` beginnt. Darunter ist es ein Mini mit
-`basis: null`. Dieselbe Regel gilt für `check`, `lage` und `uebersicht`.
+`basis: null`. Dieselbe Regel gilt für `check`, `lage` und `uebersicht`. Eigene Warmup-ids müssen
+deshalb mit `warmup` beginnen. `zaehler.einstiegstest` braucht einen gezählten Test am selben Tag.
 
 ## Bestätigte Ausnahme
 
@@ -46,7 +47,7 @@ Test-ids gelten in `bestwerte.werte` und in einer Einheit der Länge Test.
 Offen ist jede Beschwerde, die nicht `status: "vorbei"` mit gültigem `vorbeiAm` (nicht vor
 `datum`) bis zum Stichtag hat; nur ein gültiges `datum` nach dem Stichtag nimmt sie aus.
 `betrifft` nennt die ids, die bis zur Entwarnung ausfallen; `["keine"]` heißt, dass geklärt ist:
-keine fällt aus.
+keine fällt aus. `leichter` (freiwillig) nennt ids, die bis zur Entwarnung leichter laufen.
 
 ## Grenze je Tag
 
@@ -63,9 +64,17 @@ Funktion. Art `erhaltung` (Wert: die Erhaltung, mindestens die Untergrenze) gilt
 Sonst Art `untergrenze` mit `ernaehrung.untergrenzeKcal` (über 1.200 kcal). An Tagen mit
 Erhaltung ist sie auch das Ziel. An den anderen ist `ernaehrung.zielKcal` das Ziel; liegt es unter
 der Untergrenze oder fehlt diese, melden `plan-summe` und `tag-summe` das als Befund, und
-`uebersicht` zeigt statt der Zahl „Ziel klären: …“. Ein Text aus
-Leerzeichen und unsichtbaren Zeichen (z. B. breitenloses Leerzeichen) zählt als leer, bei
-`rahmen` und `trainingsRahmen`.
+`uebersicht` zeigt statt der Zahl „Ziel klären: …“. Als ausgefüllt gilt ein Text
+(`rahmen`, `trainingsRahmen`, Einkaufsliste) nur mit mindestens einem Buchstaben oder einer Ziffer.
+
+## Essen ohne Zahlen
+
+Steht `gesundheit.essenOhneZahlen` auf `true` (Minderjährige, Schwangere, Stillende, bis eine
+ärztliche Vorgabe mit Zahlen vorliegt), enden `plan-summe` und `tag-summe` mit Exit 2, `uebersicht`
+zeigt „Essen ohne Zahlen“ ohne Link auf einen Plan, und `lage` nennt keine Tempo-Obergrenze. Bei
+`person.alter` unter 18 gilt das auch ohne Eintrag, außer das Feld ist genau `false`. `check`
+verlangt dazu `defizitGesperrt: true` und `null` bei `erhaltungKcalSchaetzung`, `zielKcal`,
+`proteinG` und `tempoKgProWoche`.
 
 ## Befehle (Beispiele für den geklonten Ordner)
 
@@ -88,11 +97,11 @@ unbekannte id nennt er nur mit ihrer Stelle. In `tracking.json`:
   Text, `erreichtAm`, jede id einmal;
 - Zähler nach der Zählregel, keine gezählte Einheit vor `zaehler.planStart`, kein Essensplan, der
   ganz vor `phase.B.start` liegt, höchstens eine offene Pause (`bis: null`), und zwar die letzte;
-- ist `planStart` gesetzt: keine Platzhalter (`{{`) und Vorlagen-Markierungen mehr in `PLAN.md`.
+- ist `planStart` gesetzt: ein Übungspool (Tabelle mit Spalte `id`), keine Platzhalter (`{{`) und Vorlagen-Markierungen mehr in `PLAN.md`.
 
 In `profile.json` (fehlt sie, steht dort nur ein Hinweis): alle Schlüssel der Vorlage, zusätzliche
 sind erlaubt, `null` heißt offen. Bereiche: Alter 1 bis 120, Größe 100 bis 250 cm, Startgewicht 30
-bis 300 kg, Mindestziel 1 bis 14 Einheiten, Untergrenze, Erhaltung und Ziel über 1.200 kcal,
+bis 300 kg (darüber oder darunter nur, wenn derselbe Wert in `gewichtLog` bestätigt ist), Mindestziel 1 bis 14 Einheiten, Untergrenze, Erhaltung und Ziel über 1.200 kcal,
 Protein über 0 bis 400 g, Tempo über 0 bis 1 % des Startgewichts je Woche, freiere Mahlzeiten 0
 bis 7, `logModus` schlank oder voll. Zusammenhänge: `keinWiegen: true` verlangt
 `defizitGesperrt: true`, dieses verlangt `sperreSeit`, `false` verlangt `sperreSeit: null`; ist
@@ -103,7 +112,7 @@ Erhaltungspause ohne Sperre ändert daran nichts.
     python werkzeug/fitness.py check
 
 `lage [--heute JJJJ-MM-TT]` gibt die Lage zum Stichtag als JSON aus. Felder: `heute`,
-`keinWiegen`, `letzteGezaehlteEinheit`, `tageSeitLetzterEinheit`, `einheitenDieseWoche`,
+`keinWiegen`, `essenOhneZahlen`, `letzteGezaehlteEinheit`, `tageSeitLetzterEinheit`, `einheitenDieseWoche`,
 `mindestzielProWoche`, `siebenTageSchnittKg`, `anzahlWerteSiebenTage`, `letzterWertKg`,
 `schnittDerSiebenTageDavorKg`, `tempoObergrenzeKgProWoche`, `wochenSchnitteKg`,
 `einheitenProWoche`, `einheitenInDenLetzten28Tagen`, `offeneAnsageVom`, `phase` („B“ ab
@@ -163,12 +172,14 @@ Essen, Meilensteine und offene Beschwerden, alles zum Stichtag; Übungen mit Dat
 Stichtag fehlen. Fehlt ein nötiger Trainingsrahmen, zeigt sie statt Ansage, Stufen und nächsten
 Schritten nur „Erst den erlaubten Rahmen klären.“ Übungen, die wegen einer offenen Beschwerde
 ausfallen, tragen statt Ansage und nächstem Schritt „ausgesetzt bis zur Entwarnung“; ist nicht
-sicher, welche betroffen sind, gilt das für alle. Die Vermutung zeigt sie nie. Auffällige Gewichte
+sicher, welche betroffen sind, gilt das für alle. Übungen aus `leichter` tragen „leichter, bis es
+abgeklungen ist“, Übungen nach einer Entwarnung „Wiedereinstieg: leichter oder mit Probesatz“, bis
+sie wieder im Log stehen. Gilt ein `trainingsRahmen`, sagt sie das, ohne ihn zu zeigen. Die Vermutung zeigt sie nie. Auffällige Gewichte
 zählt sie nur („… warten auf eine Rückfrage“).
 
 Im Modus ohne Wiegen kommt nur auf die Seite, was eine Positivliste erlaubt: feste Namen zu den
 ids der Planvorlage (sonst „weitere Übung“), Daten und Zähler, Stufen aus den Wörtern der
-Planvorlage mit Gewichten nur als `Kettlebell NN kg` oder `KB NN kg` bis 48, Sätze, Wiederholungen
+Planvorlage mit Gewichten bis 48 kg nur hinter `Kettlebell`, `KB` oder einer Übung mit Kettlebell, Sätze, Wiederholungen
 und Sekunden in Mustern wie `3×10`, `3×20 s`, `3×8 je Seite`, `10/9/8`, Bestwerte zu bekannten
 Tests in Wdh oder s und Meilensteine mit festen Texten (Einstiegstest, acht Einheiten in 28 Tagen,
 1, 3 und 5 Klimmzüge). Alles andere wird zu „steht im Log“. Beschwerden stehen dort nur mit Datum

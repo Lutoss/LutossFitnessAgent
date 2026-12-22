@@ -23,7 +23,11 @@ Ein ausgedachter Dialog, wie ihn die Abläufe vorsehen:
 
 > **Du:** Hab vom Kniebeugen gestern Muskelkater, beide Oberschenkel vorn, vielleicht 3 von 10.
 >
-> **KI:** Vermutung: normaler Muskelkater. Dafür spricht, dass er am Tag nach einer ungewohnten Übung kam und flächig auf beiden Seiten sitzt. Lockere Bewegung ist in Ordnung; Kniebeugen lassen wir ruhen, der Oberkörper geht normal. Wird der Urin dunkel, ist das ein Notfall: sofort in die Notaufnahme. Wird der Schmerz sehr stark, geh am selben Tag zum Arzt. Ich frage übermorgen nach.
+> **KI:** Kannst du die Knie normal beugen und strecken? Und hast du eins davon: dunklen Urin, deutliche Schwäche, eine Schwellung?
+>
+> **Du:** Geht alles, nichts davon.
+>
+> **KI:** Vermutung: normaler Muskelkater. Dafür spricht, dass er am Tag nach dem Training kam und flächig auf beiden Seiten sitzt. Lockere Bewegung ist in Ordnung; Kniebeugen lassen wir ruhen, der Oberkörper geht normal. Wird der Urin dunkel, der Schmerz viel stärker oder wirst du deutlich schwach, ist das ein Notfall: sofort in die Notaufnahme. Ich frage übermorgen nach.
 >
 > **Du** (am nächsten Tag): Training, 15 Minuten
 >

@@ -19,6 +19,7 @@
     "arztFreigabe": null,
     "arztFreigabeDefizit": null,
     "keinWiegen": false,
+    "essenOhneZahlen": false,
     "trainingsRahmen": null
   },
   "ziel": {

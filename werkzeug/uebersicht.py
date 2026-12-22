@@ -32,6 +32,9 @@ NEUTRALE_MEILENSTEINE = {
 }
 IM_LOG = "steht im Log"
 AUSGESETZT = "ausgesetzt bis zur Entwarnung"
+LEICHTER = "leichter, bis es abgeklungen ist"
+WIEDEREINSTIEG = "Wiedereinstieg: leichter oder mit Probesatz"
+RAHMEN_GILT = '<p class="hinweis">Es gilt ein Trainingsrahmen: Angesagt wird nur, was hineinpasst.</p>'
 ERST_KLAEREN = '<p class="hinweis">Erst klären, welche Übungen wegen der Beschwerde ausfallen.</p>'
 ZIEL_UNTER_GRENZE = "Ziel klären: Es liegt unter der Grenze."
 ZIEL_OHNE_GRENZE = "Ziel klären: Es fehlt eine gültige Untergrenze."
@@ -265,7 +268,7 @@ def rahmen_fehlt(profil, heute):
 
 
 class Aussetzungen:
-    """Welche Übungen wegen offener Beschwerden ausgesetzt sind.
+    """Welche Übungen wegen Beschwerden ausgesetzt sind, leichter laufen oder wieder einsteigen.
 
     Ist bei einer offenen Beschwerde nicht sicher, welche Übung betroffen ist, sind es alle; eine Übung mit
     unbekannter id gilt als ausgesetzt, sobald überhaupt eine ausfällt."""
@@ -276,15 +279,54 @@ class Aussetzungen:
         log = daten.get("beschwerdeLog")
         self.unklar = log is not None and not isinstance(log, list)
         self.ids = set()
-        for beschwerde in F.offene_beschwerden(daten, heute):
+        self.leichter = {}   # id: spätestes datum einer offenen Beschwerde, wegen der sie leichter läuft
+        self.vorbei = {}     # id: [(datum, vorbeiAm)] nach einer Entwarnung
+        for beschwerde in F.liste(daten, "beschwerdeLog"):
             ids = F.betroffene(beschwerde, self.bekannt)
+            if not F.beschwerde_offen(beschwerde, heute):
+                beginn = F.als_datum(beschwerde.get("datum"))
+                if beginn is None or beginn <= heute:
+                    for uid in ids or ():
+                        self.vorbei.setdefault(uid, []).append((beginn, F.als_datum(beschwerde["vorbeiAm"])))
+                continue
+            for uid in F.liste(beschwerde, "leichter"):
+                if isinstance(uid, str):
+                    beginn = F.als_datum(beschwerde.get("datum")) or heute
+                    self.leichter[uid] = max(beginn, self.leichter.get(uid, beginn))
             if ids is None:
                 self.unklar = True
             else:
                 self.ids |= ids
 
     def gilt_fuer(self, uid):
+        uid = self.uebung(uid)
         return self.unklar or uid in self.ids or bool(self.ids and uid not in self.bekannt)
+
+    def uebung(self, uid):
+        """Test-ids stehen für ihre Übung, z. B. gobletSquat für kniebeuge."""
+        return uid if uid in self.bekannt else F.TEST_ZU_UEBUNG.get(uid, uid)
+
+    def statt_schritt(self, uid, letztes):
+        """Text statt des nächsten Schritts oder None; letztes ist das Datum der letzten Ausführung."""
+        if self.gilt_fuer(uid):
+            return AUSGESETZT
+        uid = self.uebung(uid)
+        if uid in self.leichter:
+            return LEICHTER
+        if any(letztes is None or letztes < vorbei or letztes == beginn for beginn, vorbei in self.vorbei.get(uid, ())):
+            return WIEDEREINSTIEG
+        return None
+
+    def statt_ansage(self, uid, ansage):
+        """Text statt Stufe und Soll einer Ansage oder None; eine jüngere Ansage kennt die Beschwerde schon."""
+        if self.gilt_fuer(uid):
+            return AUSGESETZT
+        uid = self.uebung(uid)
+        if uid in self.leichter and ansage <= self.leichter[uid]:
+            return LEICHTER
+        if any(ansage < vorbei for _, vorbei in self.vorbei.get(uid, ())):
+            return WIEDEREINSTIEG
+        return None
 
 
 def abschnitt_naechste(daten, profil, ausgesetzt, heute, kein_wiegen):
@@ -313,8 +355,9 @@ def abschnitt_naechste(daten, profil, ausgesetzt, heute, kein_wiegen):
                 continue
             uid = u.get("id") if isinstance(u.get("id"), str) else None
             name = neutraler_name(uid) if kein_wiegen else m(u.get("id"))
-            if ausgesetzt.gilt_fuer(uid):
-                zeilen.append(f'<tr><td>{name}</td><td colspan="2">{AUSGESETZT}</td></tr>')
+            ersatz = ausgesetzt.statt_ansage(uid, datum)
+            if ersatz:
+                zeilen.append(f'<tr><td>{name}</td><td colspan="2">{ersatz}</td></tr>')
                 continue
             stufe = neutrale_stufe(u.get("stufe")) if kein_wiegen else m(u.get("stufe"))
             soll = neutrale_dosis(u.get("soll")) if kein_wiegen else m(u.get("soll"))
@@ -341,19 +384,19 @@ def abschnitt_uebungen(daten, profil, ausgesetzt, heute, kein_wiegen):
         else:
             name, stufe = m(u.get("bereich") or uid), m(u.get("stufe"))
             letzt, schritt = m(u.get("letztesErgebnis")), m(u.get("naechsterSchritt"))
-        if ausgesetzt.gilt_fuer(uid):
-            schritt = AUSGESETZT
+        schritt = ausgesetzt.statt_schritt(uid, datum) or schritt
         if datum is not None:
             letzt += f' <span class="leise">({tt_mm(datum)})</span>'
         zeilen.append(f"<tr><td>{name}</td><td>{stufe}</td><td>{letzt}</td><td>{schritt}</td></tr>")
     if not zeilen:
         return karte("Übungen", LEER)
-    return karte("Übungen", (ERST_KLAEREN if ausgesetzt.unklar else "")
+    rahmen = RAHMEN_GILT if F.sichtbar(F.abschnitt(profil, "gesundheit").get("trainingsRahmen")) else ""
+    return karte("Übungen", rahmen + (ERST_KLAEREN if ausgesetzt.unklar else "")
                  + tabelle(("Bereich", "Stufe", "Letztes Ergebnis", "Nächster Schritt"), zeilen))
 
 
 def abschnitt_essen(ordner, daten, profil, lage, heute):
-    if lage["keinWiegen"]:
+    if lage["essenOhneZahlen"]:
         return karte("Essen", f"<p>{OHNE_ZAHLEN}</p>")
     ernaehrung = F.abschnitt(profil, "ernaehrung")
     # dieselbe Grenze wie plan-summe und tag-summe; bei Erhaltung sind Ziel und Untergrenze die Erhaltung

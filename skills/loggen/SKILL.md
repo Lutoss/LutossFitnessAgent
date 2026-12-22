@@ -31,10 +31,11 @@ essenLog:       { "datum", "art": "abweichung" | "mahlzeit", "was",
                   "quelle": "Etikett" | "geschätzt" | "Plan" | null }
 supplementLog:  { "datum", "aenderung" }
 beschwerdeLog:  { "datum", "was", "betrifft": ["<Übungs-id>"] | ["keine"], "status": "offen" | "vorbei", "vorbeiAm": null,
+                  "leichter": ["<Übungs-id>"],
                   "art": "muskelkater" | "zerrung" | "schmerz" | "sonstiges", "staerke": 0-10 | null, "ausloeser": Text | null,
                   "nachfragenAm": Datum | null,
                   "verlauf": [ { "datum", "staerke", "notiz", "geholfen": Text | null, "verschlimmert": Text | null } ],
-                  "vermutung": null | { "text", "dafuer", "unklar" } }   ab "art" freiwillig
+                  "vermutung": null | { "text", "dafuer", "unklar" } }   ab "leichter" freiwillig
 laborLog:       { "datum", "wert", "ergebnis", "einheit", "referenz" }
 bestwerte:      { "stand": "<ein Satz>", "werte": { "<testId>": { "wert": 20, "einheit": "Wdh" | "s" | "kg", "datum" } } }
 meilensteine:   [ { "id", "ziel", "erreichtAm": null } ]
@@ -59,23 +60,23 @@ phase:          { "aktuell": "A" | "B", "A": { "start", "ziel" },
 **Beschwerde, Schmerz, Muskelkater, Entwarnung, Arzttermin** → `<Kit-Ordner>/skills/beschwerden/SKILL.md`.
 
 **Neuer Gesundheitsumstand** aus der Ausschlussliste in `<Kit-Ordner>/AGENTS.md` (Schutzregeln), z. B. Schwangerschaft oder ein neues Medikament, und ebenso der Wechsel in den Modus ohne Wiegen und Zählen (Warnzeichen unten) → in dieser Reihenfolge:
-1. **Schutz sichern** in `profile.json`, `gesundheit`: `defizitGesperrt: true`, `sperrgrund` in seinen Worten, `sperreSeit` = heute; beim Wechsel in den Modus dazu `keinWiegen: true`. Stand eine Freigabe in `arztFreigabeDefizit`, wandert sie als Satz mit Datum nach `hinweise` („Freigabe vom <Datum> galt vor dem neuen Grund: <rahmen>“), das Feld wird `null`; eine alte Freigabe gilt nie für einen neuen Grund. `ernaehrung.zielKcal` und `tempoKgProWoche` werden `null`: Das waren Defizitwerte.
+1. **Schutz sichern** in `profile.json`, `gesundheit`: `defizitGesperrt: true`, `sperrgrund` in seinen Worten, `sperreSeit` = heute; beim Wechsel in den Modus dazu `keinWiegen: true`. Stand eine Freigabe in `arztFreigabeDefizit`, wandert sie als Satz mit Datum nach `hinweise` („Freigabe vom <Datum> galt vor dem neuen Grund: <rahmen>“), das Feld wird `null`; eine alte Freigabe gilt nie für einen neuen Grund. `ernaehrung.zielKcal` und `tempoKgProWoche` werden `null`: Das waren Defizitwerte; `untergrenzeKcal` bleibt, sie gilt noch für die Tage davor. Bei Schwangerschaft, Stillzeit oder unter 18 dazu `essenOhneZahlen: true`, und auch `erhaltungKcalSchaetzung` und `proteinG` werden `null`. Warum: Alte Werte passen nicht mehr und sollen nirgends auftauchen.
 2. **Rahmen neu klären:** Ein bisheriger `trainingsRahmen` wandert ebenso als Satz nach `hinweise`, das Feld wird `null`; frag nach dem Rahmen für die neue Lage (Ablauf `training`, „Vor jeder Ansage“).
 3. **Offene Ansage:** Steht eine in `offeneAnsage`, wird sie nicht mehr ausgeführt. Frag, ob sie schon stattfand: dann loggen nach seinen Angaben, sonst verwerfen (`null`). Eine neue Ansage gibt es erst mit Rahmen.
 4. **PLAN.md umbauen** nach `<Kit-Ordner>/skills/start/SKILL.md`, Abschnitt „Plan später umbauen“. Der Zähler, `planStart` und die Logs bleiben.
-5. Ist `keinWiegen` genau `false` und zeigt `lage` `phase: "B"`, folgt `<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt „Später gemeldeter Ausschlussgrund“, Schritt 3.
+5. Ist `keinWiegen` genau `false` und zeigt `lage` `phase: "B"` und `essenOhneZahlen: false`, folgt `<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt „Später gemeldeter Ausschlussgrund“, Schritt 3.
 6. `check`, und liegt `uebersicht.html` im Arbeitsordner, `python "<Kit-Ordner>/werkzeug/fitness.py" uebersicht` neu ausführen.
 
 Historische Logs bleiben unverändert.
 
 **Ärztliche Freigabe gemeldet, oder der Mensch will aus dem Schutz zurück** → Zwei Dinge sind getrennt: das Defizit und das Wiegen. Kläre beide einzeln; eine Freigabe für das eine ist keine für das andere.
 - *Defizit:* Frag, was genau gesagt wurde. `arztFreigabeDefizit` = `{ "datum", "rahmen", "erlaubtDefizit": true }` nur, wenn der Mensch bestätigt, dass die Ärztin oder der Arzt ein Kaloriendefizit ausdrücklich erlaubt hat; `rahmen` ist dieser Wortlaut, `datum` der Tag des Gesprächs (nicht in der Zukunft, nicht vor `sperreSeit`). `defizitGesperrt`, `sperrgrund` und `sperreSeit` bleiben stehen; die Freigabe hebt die Sperre auf, solange kein neuer Grund kommt. „Training ist in Ordnung“ oder „nur Training“ ist keine Freigabe für ein Defizit; im Zweifel bleibt das Feld `null`, und der Satz kommt nach `hinweise` oder `trainingsRahmen`.
-- *Offene Gesundheitsfrage nachgeholt:* War der einzige Sperrgrund eine unbeantwortete Frage und verneint der Mensch jetzt jede Ausschlussfrage ausdrücklich, gilt `<Kit-Ordner>/skills/start/SKILL.md`, Schritt 4, wie beim ersten Mal (`defizitGesperrt: false`, `sperreSeit: null`, `sperrgrund: null`, `keinWiegen: false`).
+- *Offene Gesundheitsfrage nachgeholt:* Das hebt nur den Sperrgrund „Frage offen“ auf. Verneint der Mensch jetzt alle Ausschlussfragen ausdrücklich, auch die nach einer früheren Essstörung, gilt `<Kit-Ordner>/skills/start/SKILL.md`, Schritt 4, wie beim ersten Mal (`defizitGesperrt: false`, `sperreSeit: null`, `sperrgrund: null`, `keinWiegen: false`). Hat er irgendeine bejaht, bleibt deren Schutz; die Punkte *Defizit* und *Wiegen* entscheiden.
 - *Wiegen:* `keinWiegen: false` nur, wenn der Grund nach Angabe des Menschen nicht mehr besteht oder die behandelnde Ärztin, der Arzt oder die Therapeutin zugestimmt hat (Satz mit Datum in `hinweise`), nie allein auf Wunsch. Bei einer Essstörung, auch einer früheren, braucht es die Zustimmung. Die Sperre des Defizits bleibt davon unberührt.
 
 Hat sich danach etwas gelockert, folgt die **Rückkehr**, in dieser Reihenfolge:
 1. **Rahmen:** Ein ärztlicher Trainingsrahmen gilt weiter, bis die Praxis ihn ändert.
-2. **Grenzen:** Ist ein Defizit wieder erlaubt, Untergrenze und Tempo wie in `<Kit-Ordner>/skills/start/SKILL.md`, Schritt 7, neu vereinbaren, innerhalb des Rahmens der Freigabe; `zielKcal` bleibt `null`, bis der Essensplan startet.
+2. **Grenzen:** Ist ein Defizit wieder erlaubt, Untergrenze und Tempo wie in `<Kit-Ordner>/skills/start/SKILL.md`, Schritt 7, neu vereinbaren (nach Schwangerschaft oder Stillzeit `essenOhneZahlen: false`, Erhaltung neu schätzen), innerhalb des Rahmens der Freigabe; `zielKcal` bleibt `null`, bis der Essensplan startet.
 3. **PLAN.md umbauen** nach `<Kit-Ordner>/skills/start/SKILL.md`, Abschnitt „Plan später umbauen“: Zeilen, die der Schutz gestrichen hatte, kommen aus der Vorlage zurück.
 4. **Essen:** Mit einem Schnitt in `lage` geht es weiter mit `<Kit-Ordner>/skills/essensplan/SKILL.md`, Abschnitt 3, Ablauf (a) oder (d); dort endet auch die offene Erhaltungspause. Ohne Schnitt zuerst wieder wiegen, wenn `keinWiegen` genau `false` ist.
 5. Beschluss in `beschluesse.md`, `check`, Übersicht wie oben. Sag in zwei Sätzen, was jetzt wieder gilt und was geschützt bleibt.

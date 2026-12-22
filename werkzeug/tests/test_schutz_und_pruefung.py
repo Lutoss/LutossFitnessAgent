@@ -149,7 +149,7 @@ class Profil(Basis):
         for tempo, start, befund in ((0.9, 90, None), (0.91, 90, "ernaehrung.tempoKgProWoche liegt über 1 % des "
                                                                  "Startgewichts. Langsameres Tempo vereinbaren."),
                                      (0.5, None, "ernaehrung.tempoKgProWoche lässt sich ohne gültiges "
-                                                 "person.startgewichtKg nicht prüfen. Startgewicht eintragen oder das "
+                                                 "person.startgewichtKg nicht prüfen. Startgewicht oder den aktuellen Sieben-Tage-Schnitt eintragen oder das "
                                                  "Tempo auf null setzen.")):
             with self.subTest(tempo=tempo, start=start):
                 profil = self.gesundheit({"tempoKgProWoche": tempo})
@@ -354,11 +354,13 @@ class Zukunft(Basis):
                  uebungen={"kniebeuge": {"stufe": "normal", "bewertung": None, "letztesDatum": morgen}},
                  bestwerte={"stand": None, "werte": {"plank": {"wert": 40, "einheit": "s", "datum": morgen}}},
                  meilensteine=[{"id": "klimmzug1", "ziel": "Erster", "erreichtAm": morgen}],
-                 zaehler=teil("zaehler", einstiegstest=morgen))
+                 zaehler=teil("zaehler", einstiegstest=morgen, gezaehlteEinheiten=1),
+                 trainingLog=[training(morgen, "Test", None)])
         profil = self.gesundheit()
         profil["person"]["startdatum"] = morgen
         self.schreibe("profile.json", profil)
-        orte = ("gewichtLog[0] (2027-02-01): datum", "beschwerdeLog[0] (2027-01-10): vorbeiAm",
+        orte = ("gewichtLog[0] (2027-02-01): datum", "trainingLog[0] (2027-02-01): datum",
+                "beschwerdeLog[0] (2027-01-10): vorbeiAm",
                 "beschwerdeLog[0] (2027-01-10).verlauf[0]: datum", "lastUpdated", "uebungen.kniebeuge: letztesDatum",
                 "bestwerte.werte.plank: datum", "meilensteine[0]: erreichtAm", "zaehler.einstiegstest",
                 "person.startdatum in profile.json")
@@ -438,11 +440,15 @@ class PlanZustaende(Basis):
         self.schreibe("beschluesse.md", "# Beschlüsse\n")
         self.schreibe("PLAN.md", "# Plan für {{NAME}}\n\n(Nicht ohne Stange) Klimmzug\n")
         self.log(zaehler=teil("zaehler", planStart="2027-01-05"))
-        reste = ["PLAN.md enthält noch Platzhalter ({{…}})",
+        reste = ["PLAN.md enthält keinen Übungspool (Tabelle mit der Spalte id)",
+                 "PLAN.md enthält noch Platzhalter ({{…}})",
                  "PLAN.md enthält noch Markierungen der Vorlage (z. B. „(Nicht ohne Stange)“)"]
         self.assertEqual(self.lage()["einrichtungOffen"], reste)
         self.pruefe([f"{rest}, obwohl der Plan läuft. PLAN.md fertig ausfüllen." for rest in reste])
-        self.schreibe("PLAN.md", "# Plan\n\nKlimmzug\n")
+        for leer in ("", "\ufeff\n", "# Plan\n\nKlimmzug\n"):
+            self.schreibe("PLAN.md", leer)
+            self.assertEqual(self.lage()["einrichtungOffen"], reste[:1])
+        self.schreibe("PLAN.md", "# Plan\n\n| Bereich | id |\n|---|---|\n| Zug | `klimmzug` |\n")
         self.assertEqual(self.lage()["einrichtungOffen"], [])
         self.pruefe([])
 
