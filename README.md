@@ -63,6 +63,8 @@ Lies AGENTS.md und richte das Kit mit mir ein.
 
 Deine persönlichen Dateien entstehen dann in diesem Ordner; die `.gitignore` hält sie aus Git heraus, solange sie noch nie versioniert wurden.
 
+Willst du deine Daten in einem eigenen privaten Repository sichern, nimm statt des Downloads „Use this template“ und wähle „Private“. Wie deine Dateien dann hineinkommen, steht in [DATENSCHUTZ.md](DATENSCHUTZ.md) unter „Wenn du deine Daten sichern und versionieren willst“.
+
 **B. Als Plugin für Claude Code.** In Claude Code:
 
 ```
