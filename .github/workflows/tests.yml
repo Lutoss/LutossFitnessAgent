@@ -12,7 +12,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # macOS läuft getrennt und von Hand (tests-macos.yml): GitHub teilt dafür
+        # nicht immer einen Rechner zu, und ein fehlgeschlagener Lauf kann den Commit rot markieren.
+        os: [ubuntu-latest, windows-latest]
         python: ["3.13"]
         include:
           - os: ubuntu-24.04  # für neuere Ubuntu-Versionen bietet setup-python kein 3.9 an

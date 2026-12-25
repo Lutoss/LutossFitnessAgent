@@ -1,0 +1,23 @@
+name: Tests macOS
+
+# Nur von Hand: Actions > "Tests macOS" > "Run workflow".
+# Ohne zugeteilten Rechner schlugen frühere Läufe nach etwa 15 Minuten fehl.
+# Auch ein manueller Lauf kann den ausgewählten Commit rot markieren.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Tests des Werkzeugs
+        run: python -X utf8 -m unittest discover -s werkzeug/tests
+      - name: Beispielordner prüfen
+        run: python -X utf8 werkzeug/fitness.py --ordner beispiel check --heute 2026-11-29
